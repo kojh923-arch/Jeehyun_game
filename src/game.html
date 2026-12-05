@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>지현전 - 잊혀진 깃발의 군주</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;900&display=swap">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:#0e0b09;color:#efe6d6;font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow:hidden}
+.serif{font-family:"Noto Serif KR","Batang",serif}
+#app{position:relative;max-width:480px;height:100dvh;margin:0 auto;background:#17120e;overflow:hidden}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column}
+.hidden{display:none!important}
+button{font-family:inherit;cursor:pointer;border:0;color:#efe6d6}
+.btn{background:#3a2e22;border:1px solid #6b563c;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:600;min-height:44px}
+.btn:active{background:#4a3a2a}
+.btn.gold{background:linear-gradient(#e0b04e,#b5832a);color:#2a1c06;border-color:#f0cf7f}
+.btn[disabled]{opacity:.35}
+
+/* title */
+#screen-title{align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;
+ background:radial-gradient(ellipse at 50% 20%,#4b3520 0,#17120e 65%)}
+#screen-title h1{font-size:68px;margin:0;letter-spacing:10px;color:#f0cf7f;text-shadow:0 4px 18px #000,0 0 30px #b5832a66;font-weight:900}
+#screen-title .sub{letter-spacing:6px;color:#bfa77c;font-size:15px;margin-bottom:18px}
+#screen-title .menu{display:flex;flex-direction:column;gap:10px;width:70%;max-width:260px}
+.party-row{display:flex;gap:8px;margin:18px 0 6px}
+.mini{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#fff;border:2px solid #cfe3ff;font-family:"Noto Serif KR",serif}
+.footer{position:absolute;bottom:14px;font-size:12px;color:#7d6c55}
+
+/* chapter select */
+#screen-select{padding:18px;gap:10px;overflow-y:auto;background:#17120e}
+#screen-select h2{margin:4px 0 8px;font-size:22px;color:#f0cf7f}
+.chrow{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:12px 14px;background:#261d15;border:1px solid #5a4630;border-radius:12px}
+.chrow .no{font-size:22px;font-weight:900;color:#e0b04e;width:38px;font-family:"Noto Serif KR",serif}
+.chrow .tt{font-weight:700;font-size:16px}
+.chrow .ss{font-size:12px;color:#a89677}
+.chrow.lock{opacity:.4}
+
+/* battle */
+#screen-battle{background:#120e0b}
+#hud{flex:none;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;background:#241b13;border-bottom:1px solid #4a3a28;font-size:13px}
+#hud b{color:#f0cf7f;font-size:14px}
+#hud .turn{padding:3px 9px;border-radius:12px;background:#3b2c1c;font-weight:700}
+#hud .turn.enemy{background:#6b2424}
+#hud button{background:none;font-size:20px;padding:4px 8px}
+#board-wrap{flex:none;display:flex;justify-content:center;padding:6px 0 4px}
+#board{position:relative;border:2px solid #5a4630;border-radius:6px;overflow:hidden;background:#222}
+.tile{position:absolute;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.18);font-size:calc(var(--t)*.4);box-shadow:inset 0 0 0 1px rgba(0,0,0,.22)}
+.t-plain{background:#566a3c}
+.t-plain.alt{background:#5c7040}
+.t-forest{background:#2f4b2c}.t-forest::after{content:'♣'}
+.t-rock{background:#5b5750}.t-rock::after{content:'▲';color:rgba(0,0,0,.3)}
+.t-water{background:#2a4e6e}.t-water::after{content:'≈';color:rgba(255,255,255,.3)}
+.t-poison{background:#563a64}.t-poison::after{content:'☠';color:rgba(220,160,255,.35)}
+.tile.hl-move{box-shadow:inset 0 0 0 100px rgba(80,140,255,.42),inset 0 0 0 2px #9fc2ff}
+.tile.hl-atk{box-shadow:inset 0 0 0 100px rgba(235,60,60,.5),inset 0 0 0 2px #ffb0a8}
+.tile.hl-heal{box-shadow:inset 0 0 0 100px rgba(70,210,130,.5),inset 0 0 0 2px #b4ffd2}
+.tile.hl-aoe{box-shadow:inset 0 0 0 100px rgba(255,150,40,.5),inset 0 0 0 2px #ffd28a}
+.tile.hl-sel{box-shadow:inset 0 0 0 3px #ffe38a}
+#units,#pops{position:absolute;inset:0;pointer-events:none}
+.unit{position:absolute;transition:left .26s ease,top .26s ease,opacity .5s,transform .3s;display:flex;align-items:center;justify-content:center}
+.unit .tok{position:absolute;left:-4%;right:-4%;top:-12%;bottom:6%;background-size:100% 100%;background-repeat:no-repeat;image-rendering:pixelated;filter:drop-shadow(0 2px 1px #0008)}
+.unit::before{content:'';position:absolute;left:12%;right:12%;bottom:5%;height:20%;border-radius:50%;background:rgba(90,150,255,.6)}
+.unit.e::before{background:rgba(235,70,60,.6)}
+.unit.sel::before{background:rgba(255,226,120,.95);box-shadow:0 0 8px #ffe38a}
+.unit.boss .tok{left:-14%;right:-14%;top:-24%}
+.unit.done .tok{filter:grayscale(.9) brightness(.6)}
+.spr{image-rendering:pixelated;background-size:100% 100%;background-repeat:no-repeat}
+.unit .hp{position:absolute;left:12%;right:12%;bottom:0;height:4px;background:#000a;border-radius:2px;overflow:hidden}
+.unit .hp i{display:block;height:100%;background:#58d46b}
+.unit .hp i.mid{background:#e8c43a}.unit .hp i.low{background:#e45b4a}
+.unit.hit .tok{animation:shake .32s}
+.unit.pulse .tok{animation:pulse .26s}
+.unit.dead{opacity:0;transform:scale(.6)}
+.unit.spawn{animation:spawn .6s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes pulse{50%{transform:scale(1.22)}}
+@keyframes spawn{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+.pop{position:absolute;transform:translateX(-50%);font-weight:900;font-size:16px;text-shadow:0 1px 3px #000,0 0 4px #000;animation:rise .95s ease-out forwards;white-space:nowrap;z-index:5}
+.pop.dmg{color:#fff}.pop.crit{color:#ffd84a;font-size:19px}.pop.miss{color:#9ab}.pop.heal{color:#6df0a0}.pop.poison{color:#d9a0ff}
+@keyframes rise{from{opacity:1;margin-top:0}to{opacity:0;margin-top:-30px}}
+
+#info{flex:none;min-height:88px;padding:8px 12px;background:#1d1610;border-top:1px solid #3a2c1e;font-size:13px;line-height:1.45}
+#info .nm{font-size:15px;font-weight:800}
+#info .nm small{font-weight:500;color:#b7a583}
+#info .bar{height:7px;background:#000;border-radius:4px;margin:4px 0;overflow:hidden}
+#info .bar i{display:block;height:100%;background:#58d46b}
+#info .st{display:flex;gap:10px;flex-wrap:wrap;color:#d6c8aa}
+#info .st b{color:#f0cf7f}
+#info .skl{color:#b7a583;font-size:12px;margin-top:2px}
+#info .pv{color:#ffd28a;font-weight:700}
+#menu{flex:none;display:flex;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#17110c;border-top:1px solid #3a2c1e;flex-wrap:wrap}
+#menu .btn{flex:1;min-width:70px;padding:10px 6px;font-size:14px}
+
+#banner{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:30px;font-weight:900;letter-spacing:4px;color:#f0cf7f;text-shadow:0 3px 14px #000;pointer-events:none;opacity:0;font-family:"Noto Serif KR",serif;z-index:20}
+#banner.show{animation:banner 1.1s ease forwards}
+#banner.enemy{color:#ff8a7a}
+@keyframes banner{0%{opacity:0;transform:translateX(-30px)}20%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateX(30px)}}
+
+#savetag{position:absolute;top:50px;right:8px;font-size:12px;background:#000b;border:1px solid #6b563c;border-radius:10px;padding:3px 9px;opacity:0;pointer-events:none;z-index:15}
+#savetag.show{animation:tagfade 1.7s ease forwards}
+@keyframes tagfade{0%{opacity:0}12%,70%{opacity:1}100%{opacity:0}}
+.slot{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:14px;background:#261d15;border:1px solid #5a4630;border-radius:12px;text-align:left}
+.slot.empty{opacity:.6}
+.slot .tt{font-weight:800;font-size:16px;color:#f0cf7f}.slot .ss{font-size:12px;color:#c4b390;margin-top:2px}
+.slot .del{flex:none;background:#5a2424;border-radius:8px;padding:8px 10px;font-size:12px}
+/* dialog */
+#dialog{position:absolute;left:0;right:0;bottom:0;z-index:30;padding:12px 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000d 18%,#000f);}
+#dialog .box{display:flex;gap:12px;background:#241b13f2;border:1px solid #7a5f3c;border-radius:14px;padding:14px;min-height:118px;position:relative}
+#dportrait{flex:none;width:72px;height:72px;border-radius:12px;border:3px solid #f0cf7f;background-size:200% 200%;background-position:50% 4%;background-repeat:no-repeat;image-rendering:pixelated}
+#dname{font-weight:800;color:#f0cf7f;margin-bottom:4px;font-size:15px}
+#dtext{font-size:15px;line-height:1.6;min-height:3.2em}
+#dialog.narr #dtext{color:#cdbf9f;font-style:italic}
+#dnext{position:absolute;right:12px;bottom:6px;color:#f0cf7f;animation:blink 1s infinite}
+#dskip{position:absolute;right:10px;top:-30px;background:#000a;border:1px solid #7a5f3c;border-radius:12px;padding:3px 10px;font-size:12px;color:#cdbf9f}
+@keyframes blink{50%{opacity:.2}}
+
+#overlay{position:absolute;inset:0;background:#000b;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px}
+#overlay .card{width:100%;max-width:360px;background:#241b13;border:1px solid #8a6c42;border-radius:16px;padding:22px 18px;text-align:center;max-height:92%;overflow-y:auto}
+#overlay h3{margin:0 0 8px;font-size:24px;color:#f0cf7f;font-family:"Noto Serif KR",serif}
+#overlay p{margin:6px 0;line-height:1.6;font-size:14px;color:#dccfb3}
+#overlay .btns{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+#overlay .big{font-size:56px;margin:4px 0}
+#overlay .left{text-align:left;font-size:13px;line-height:1.7}
+#splash{position:absolute;inset:0;z-index:35;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:fadein .4s}
+#splash .no{color:#bfa77c;letter-spacing:8px;font-size:15px}
+#splash .tt{color:#f0cf7f;font-size:38px;font-weight:900;margin-top:10px;font-family:"Noto Serif KR",serif;text-shadow:0 0 24px #b5832a88;text-align:center}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="screen-title" class="screen">
+    <h1 class="serif">지현전</h1>
+    <div class="sub">잊혀진 깃발의 군주</div>
+    <div class="party-row" id="title-party"></div>
+    <div class="menu">
+      <button class="btn gold" id="b-new">새 게임</button>
+      <button class="btn" id="b-cont">이어하기</button>
+      <button class="btn" id="b-select">장 선택</button>
+      <button class="btn" id="b-help">플레이 방법</button>
+    </div>
+    <div id="save-note" style="font-size:12px;color:#a8946f;margin-top:6px"></div>
+    <div class="footer">프로토타입 v0.2 · 제1장 ~ 제5장</div>
+  </div>
+
+  <div id="screen-select" class="screen hidden"></div>
+
+  <div id="screen-battle" class="screen hidden">
+    <div id="hud">
+      <div><b id="h-title"></b></div>
+      <div class="turn" id="h-turn"></div>
+      <button id="h-menu">☰</button>
+    </div>
+    <div id="board-wrap"><div id="board"><div id="units"></div><div id="pops"></div></div></div>
+    <div id="info"></div>
+    <div id="menu"></div>
+    <div id="banner"></div>
+    <div id="savetag"></div>
+  </div>
+
+  <div id="dialog" class="hidden">
+    <button id="dskip">건너뛰기 ▶▶</button>
+    <div class="box">
+      <div id="dportrait"></div>
+      <div style="flex:1"><div id="dname"></div><div id="dtext"></div></div>
+      <div id="dnext">▼</div>
+    </div>
+  </div>
+  <div id="splash" class="hidden"></div>
+  <div id="overlay" class="hidden"></div>
+</div>
+
+<script>
+'use strict';
+/* ========================= 데이터 ========================= */
+const COLS = 8, ROWS = 10;
+const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
+const TERRAIN = {
+  '.': {name:'평지', cost:1, def:0, cls:'t-plain'},
+  'f': {name:'숲', cost:2, def:2, cls:'t-forest'},
+  '#': {name:'바위', cost:99, def:0, cls:'t-rock', block:true},
+  '~': {name:'물', cost:99, def:0, cls:'t-water', block:true},
+  'p': {name:'독 늪', cost:1, def:0, cls:'t-poison'}
+};
+
+const CHARS = {
+  jihyeon:   {name:'지현',   tag:'현', color:'#d9a441', cls:'군주',     join:0, atk:'phys',
+    base:{hp:30,str:9,  int:6, def:5,mov:4,rng:1,luk:8},  grow:{hp:4,  str:1.6,int:1,  def:1,  luk:.5},
+    skill:{name:'일섬',     kind:'enemy',type:'phys',  mult:1.5, uses:2, desc:'강력한 일격 (위력 ×1.5)'}},
+  youngbae:  {name:'진영배', tag:'영', color:'#b5472f', cls:'중장보병', join:1, atk:'phys',
+    base:{hp:40,str:13, int:2, def:8,mov:3,rng:1,luk:4},  grow:{hp:5,  str:2.2,int:.3, def:1.3,luk:.3},
+    skill:{name:'강타',     kind:'enemy',type:'phys',  mult:1.8, uses:2, desc:'묵직한 한 방 (위력 ×1.8)'}},
+  junha:     {name:'도준하', tag:'준', color:'#4f9b5c', cls:'방랑객',   join:2, atk:'phys',
+    base:{hp:26,str:8,  int:5, def:4,mov:5,rng:1,luk:35}, grow:{hp:3.5,str:1.5,int:.8, def:.8, luk:1.2},
+    skill:{name:'행운의 일격',kind:'enemy',type:'lucky', mult:1.2, uses:2, desc:'확정 치명타! 가끔 대박(×3)'}},
+  minjun:    {name:'박민준', tag:'민', color:'#3f7fc4', cls:'기병',     join:3, atk:'phys',
+    base:{hp:32,str:9.5,int:6, def:6,mov:6,rng:1,luk:8},  grow:{hp:4.2,str:1.7,int:1,  def:1.1,luk:.5},
+    skill:{name:'연속 베기', kind:'enemy',type:'double',mult:.85, uses:2, desc:'두 번 연속 공격'}},
+  seokhun:   {name:'이석훈', tag:'석', color:'#8a5cc4', cls:'책사',     join:4, atk:'magic',
+    base:{hp:22,str:3,  int:14,def:3,mov:3,rng:2,luk:6},  grow:{hp:3,  str:.5,int:2.3, def:.7, luk:.4},
+    skill:{name:'화계',     kind:'enemy',type:'aoe',   mult:1.15,uses:2, desc:'불길이 대상 주변 적까지 번진다'}},
+  seongmyeon:{name:'한성면', tag:'성', color:'#2fa39a', cls:'궁수·의사',join:5, atk:'phys',
+    base:{hp:28,str:8,  int:8, def:4,mov:4,rng:2,luk:8},  grow:{hp:3.8,str:1.5,int:1.4,def:.9, luk:.5},
+    skill:{name:'치유',     kind:'ally', type:'heal',            uses:3, desc:'아군 한 명 회복 (사거리 2)'}}
+};
+const ORDER = ['jihyeon','youngbae','junha','minjun','seokhun','seongmyeon'];
+
+const ENEMY_T = {
+  bandit:{name:'도적',     tag:'賊', color:'#7a2f2f', hp:16,str:8, int:2,def:3,mov:4,rng:1,luk:3, atk:'phys'},
+  archer:{name:'도적 궁수',tag:'弓', color:'#7a4a2f', hp:12,str:7, int:2,def:2,mov:3,rng:2,luk:4, atk:'phys'},
+  cav:   {name:'도적 기병',tag:'騎', color:'#6a2f4a', hp:20,str:9, int:2,def:4,mov:6,rng:1,luk:5, atk:'phys'},
+  boss:  {name:'역병 두목',tag:'將', color:'#3d1010', hp:44,str:12,int:3,def:6,mov:3,rng:1,luk:5, atk:'phys', boss:true, hold:true}
+};
+
+const CHAPTERS = [
+ { // 1장
+  title:'불타는 영지', place:'청솔 영지', emul:.8,
+  map:["..f..f..",".ff..ff.","........","#..ff..#","...ff...","..f..f..","~~....~~","~~....~~","........","..f..f.."],
+  start:[[3,8]],
+  enemies:[['bandit',1,2],['bandit',5,2],['bandit',3,1]],
+  reinforce:[{turn:2,key:'youngbae',x:4,y:9,lines:[
+    ['narr','그때, 북소리처럼 묵직한 외침이 전장을 갈랐다.'],
+    ['youngbae','거기 젊은 영주님! 혼자 싸우시기엔 도적이 너무 많소!'],
+    ['jihyeon','당신은…?'],
+    ['youngbae','진영배. 힘 하나는 자신 있소. 성문 하나쯤은 맨손으로 막아본 적도 있지.'],
+    ['jihyeon','…함께 싸워 주겠소?'],
+    ['youngbae','그 말을 기다렸소. 앞은 내게 맡기시오!']]}],
+  intro:[
+    ['narr','황제가 붕어하고, 대륙은 군웅이 갈라져 싸우는 난세에 접어들었다.'],
+    ['narr','변방의 작은 영지 \'청솔\'도 도적 떼의 불길을 피하지 못했다.'],
+    ['jihyeon','아버지가 지키던 땅이다. 여기서 무너질 순 없어.'],
+    ['jihyeon','깃발만이라도… 아버지의 깃발만이라도 지켜내자!']],
+  outro:[
+    ['narr','도적단은 물러갔지만 영지의 절반이 잿더미가 되었다.'],
+    ['youngbae','영주님, 이 정도 도적이 제 발로 쳐들어올 리 없소. 뒤에 누가 있소.'],
+    ['jihyeon','그들이 노린 건 아버지의 깃발이었어. 흩어진 옛 인연들을 찾아야 해.'],
+    ['youngbae','좋소. 이 몸이 방패가 되어 드리지.']],
+  joins:'youngbae'
+ },
+ { // 2장
+  title:'우연한 구원', place:'복병의 길',
+  map:["...ff...",".#....#.","..f..f..","#......#","...ff...",".f....f.","..#..#..","........","..f..f..","........"],
+  start:[[3,8],[4,8]],
+  enemies:[['bandit',2,3],['bandit',5,3],['bandit',1,4],['bandit',6,4],['archer',3,1]],
+  reinforce:[{turn:2,key:'junha',x:0,y:7,lines:[
+    ['narr','매복에 둘러싸인 순간, 어디선가 날아든 화살이 적의 활시위를 끊었다!'],
+    ['junha','어? 방금 그거 내가 한 건가? …아무튼 운이 좋았네!'],
+    ['jihyeon','당신은 누구요?'],
+    ['junha','도준하. 길 가다 보니 여기였어요. 신기하게도 전 늘 이런 식으로 살아남죠.'],
+    ['youngbae','…저 운, 믿어도 되는 거요?'],
+    ['junha','믿는 건 자유! 대신 보물이 나오면 제 몫도 챙겨 주세요, 하하.']]}],
+  intro:[
+    ['narr','깃발의 행방을 쫓아 평야로 나선 지현 일행.'],
+    ['narr','그러나 길목마다 도적의 복병이 도사리고 있었다.'],
+    ['youngbae','냄새가 좋지 않소. 조심하시오, 영주님.']],
+  outro:[
+    ['junha','와, 이 길로 오길 잘했네요. 사실 아까부터 이 길로 가야 한다는 느낌이 왔거든요.'],
+    ['jihyeon','운도 실력이라지. 우리와 함께 가겠소?'],
+    ['junha','물론이죠, 영주님! 이런 재밌는 일을 놓칠 순 없죠.']],
+  joins:'junha'
+ },
+ { // 3장
+  title:'평원의 질주', place:'보급로',
+  map:["f......f","........","..ff.ff.","........","f.......","...ff...","........",".f....f.","........","..f..f.."],
+  start:[[3,8],[4,8],[2,8]],
+  enemies:[['cav',1,3],['cav',6,2],['bandit',3,2],['bandit',5,1],['archer',4,3]],
+  reinforce:[{turn:2,key:'minjun',x:7,y:5,lines:[
+    ['narr','평원 저편에서 말발굽 소리가 울렸다. 홀로 적진에 뛰어든 기병이다!'],
+    ['minjun','저쪽 보급대, 제가 먼저 맡았습니다! …라고 큰소리쳤는데 혼자라 좀 벅차네요.'],
+    ['jihyeon','도와주겠소!'],
+    ['minjun','박민준입니다. 특출난 건 없지만, 약한 구석도 딱히 없어요!'],
+    ['junha','그게 제일 무서운 타입이지.']]}],
+  intro:[
+    ['narr','도적단의 보급대가 평원을 가로질러 북쪽 산성으로 향한다는 소식.'],
+    ['jihyeon','저들의 식량을 끊으면 도적단이 흩어질 거야.'],
+    ['junha','빠른 놈들이 섞여 있대요. 발 빠른 쪽이 먼저 칠 겁니다.']],
+  outro:[
+    ['minjun','덕분에 살았습니다. 빚을 갚게 해 주세요.'],
+    ['jihyeon','환영하오, 민준.'],
+    ['minjun','기병은 제가 맡죠. 어디든 달려가겠습니다!']],
+  joins:'minjun'
+ },
+ { // 4장
+  title:'산성의 책사', place:'북쪽 산성',
+  map:["##....##","#..ff..#","#.#..#.#","...ff...","..#..#..","........",".f....f.","........","..f..f..","........"],
+  start:[[3,8],[4,8],[2,9],[5,9]],
+  enemies:[['@seokhun',4,2],['archer',1,1],['archer',6,1],['bandit',1,3],['bandit',6,3],['bandit',3,4]],
+  defect:{turn:3,lines:[
+    ['seokhun','…그만. 더는 못 보겠소.'],
+    ['seokhun','나는 이석훈. 이 도적단의 책사였소. 허나 그들이 영지를 불태우며 웃는 걸 보고 이미 마음이 식었소.'],
+    ['jihyeon','그렇다면 이제 어느 쪽에 설 거요?'],
+    ['seokhun','책략은 올바른 깃발 아래서 써야 하는 법. 지현 공, 당신의 깃발이라면 믿어볼 만하오.'],
+    ['youngbae','믿어도 되는 거요? 방금까지 우리한테 불을 질렀잖소.'],
+    ['seokhun','그래서 이번엔 적에게 지르겠소.']]},
+  intro:[
+    ['narr','북쪽 산성. 보급이 끊긴 도적단의 뒤에는 책략에 능한 군사가 있다는 소문이 돌았다.'],
+    ['jihyeon','그 군사만 꺾으면 이 난이 끝날 수도 있어.'],
+    ['junha','이상하게 오늘은 운이 아니라 불안한 예감이 와요…']],
+  outro:[
+    ['seokhun','도적단 뒤에서 움직이던 자의 정체를 알고 있소.'],
+    ['seokhun','이 대륙을 삼키려는 자… 그의 이름은 \'흑룡공\'이오.'],
+    ['jihyeon','그자가 아버지의 깃발을 노린 거군.'],
+    ['seokhun','다음 길목은 독기 가득한 늪이오. 서둘러야 하오.']],
+  joins:'seokhun'
+ },
+ { // 5장
+  title:'역병의 마을', place:'독 늪 마을',
+  map:["f..pp..f","...pp...",".#.pp.#.","...pp...","ff....ff","........",".p....p.",".pp..pp.","........","..f..f.."],
+  start:[[3,8],[4,8],[2,8],[5,8],[3,9]],
+  enemies:[['boss',5,1],['bandit',1,3],['bandit',6,3],['bandit',2,4],['cav',5,5],['archer',0,2]],
+  reinforce:[{turn:2,key:'seongmyeon',x:0,y:7,lines:[
+    ['seongmyeon','다들 멈춰요! 거기 늪 독기가 심해요, 오래 서 있으면 안 돼요!'],
+    ['jihyeon','당신은?'],
+    ['seongmyeon','한성면입니다. 활도 쏠 줄 알고 약도 지을 줄 알아요. 어느 한쪽만 잘하는 건 아니지만… 둘 다 필요하지 않나요?'],
+    ['minjun','딱 필요했던 사람이네.']]}],
+  intro:[
+    ['narr','다음 목적지는 역병이 번졌다는 마을. 도적단이 우물에 독을 풀었다는 소문이었다.'],
+    ['seokhun','독은 땅에 스미오. 보라색 늪에는 오래 서 있지 마시오.']],
+  outro:[
+    ['seongmyeon','마을 분들은 모두 안전해요. …저도 함께 가도 될까요?'],
+    ['jihyeon','다섯 명이 모였군. 이제야 깃발이 설 수 있겠어.'],
+    ['narr','다섯 동료가 모였다. 그러나 흑룡공의 군세는 아직 대륙을 짓누르고 있었다.']],
+  joins:'seongmyeon'
+ }
+];
+
+/* ========================= 도트 스프라이트 ========================= */
+const OUT = '#1b1209';
+const SPR = {};
+function buildSprite(draw){
+  const g = Array.from({length:16}, () => Array(16).fill(null));
+  const px = (x,y,c) => { if(x>=0 && x<16 && y>=0 && y<16) g[y][x] = c; };
+  const rect = (x,y,w,h,c) => { for(let j=0;j<h;j++) for(let i=0;i<w;i++) px(x+i,y+j,c); };
+  draw(px, rect);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 16;
+  const ctx = cv.getContext('2d');
+  for(let y=0;y<16;y++) for(let x=0;x<16;x++){
+    let c = g[y][x];
+    if(!c){
+      const n = [[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy]) => { const a=x+dx, b=y+dy; return a>=0 && b>=0 && a<16 && b<16 && g[b][a]; });
+      if(n) c = OUT;
+    }
+    if(c){ ctx.fillStyle = c; ctx.fillRect(x,y,1,1); }
+  }
+  return cv.toDataURL();
+}
+function human(px, rect, o){
+  rect(5,12,2,2,o.pants); rect(9,12,2,2,o.pants); rect(5,14,2,1,o.boots); rect(9,14,2,1,o.boots);
+  rect(5,8,6,4,o.cloth); rect(5,11,6,1,o.cloth2);
+  rect(4,8,1,3,o.cloth); rect(11,8,1,3,o.cloth); px(4,11,o.skin); px(11,11,o.skin);
+  rect(4,3,8,5,o.skin); rect(4,2,8,2,o.hair); px(4,4,o.hair); px(11,4,o.hair);
+  px(6,5,'#1a1a1a'); px(9,5,'#1a1a1a'); px(7,7,'#b8645a'); px(8,7,'#b8645a');
+}
+function bow(px, rect, c){
+  px(12,4,c); px(13,5,c); rect(13,6,1,5,c); px(13,11,c); px(12,12,c);
+  rect(12,5,1,7,'#e8e8e8');
+}
+function cavalry(px, rect, o){
+  rect(2,9,10,4,o.horse); rect(11,7,2,3,o.horse); rect(12,6,3,4,o.horse);
+  rect(11,6,1,3,o.mane); rect(1,9,1,3,o.mane); px(14,7,'#111');
+  rect(3,13,1,2,o.horse); rect(5,13,1,2,o.horse); rect(9,13,1,2,o.horse); rect(11,13,1,2,o.horse);
+  px(3,14,'#222'); px(5,14,'#222'); px(9,14,'#222'); px(11,14,'#222');
+  rect(5,8,4,1,o.saddle);
+  rect(5,5,5,4,o.armor); rect(4,5,1,3,o.armor); px(10,6,o.armor);
+  rect(5,1,5,4,o.skin); rect(5,1,5,2,o.helm); px(4,2,o.helm); px(10,2,o.helm);
+  px(6,3,'#1a1a1a'); px(8,3,'#1a1a1a');
+  rect(3,2,1,8,'#7a5230'); px(3,1,'#d8dde6'); rect(1,2,2,2,o.flag);
+}
+function initSprites(){
+  SPR.jihyeon = buildSprite((px,rect) => {
+    const o = {skin:'#f2c9a0',hair:'#3a2616',cloth:'#2f5fa8',cloth2:'#d9a441',pants:'#3a3a52',boots:'#5a3a1e'};
+    rect(3,8,1,5,'#b83a2e'); rect(12,8,1,5,'#b83a2e');
+    human(px,rect,o);
+    rect(4,3,8,1,'#d9a441');
+    rect(7,9,2,2,'#ffe38a');
+    rect(13,3,1,6,'#d8dde6'); rect(12,9,3,1,'#d9a441'); rect(13,10,1,2,'#6a4220'); px(12,10,o.skin);
+  });
+  SPR.youngbae = buildSprite((px,rect) => {
+    const o = {skin:'#e8b88a',hair:'#5a2a1a',cloth:'#8a8f9c',cloth2:'#b5472f',pants:'#4a3a3a',boots:'#2a2a2a'};
+    human(px,rect,o);
+    rect(4,2,8,2,'#9aa0ad'); rect(7,1,2,1,'#c0392b'); px(4,4,'#9aa0ad'); px(11,4,'#9aa0ad');
+    rect(3,8,2,2,'#aab0bd'); rect(11,8,2,2,'#aab0bd');
+    rect(1,8,3,5,'#8a8f9c'); rect(1,8,3,1,'#b5472f'); rect(1,12,3,1,'#b5472f'); px(2,10,'#e8d27a');
+    rect(13,3,1,11,'#7a5230'); rect(13,1,1,2,'#d8dde6'); px(12,10,o.skin);
+  });
+  SPR.junha = buildSprite((px,rect) => {
+    const o = {skin:'#f2c9a0',hair:'#7a4a22',cloth:'#4f9b5c',cloth2:'#8a5a2a',pants:'#5a4a3a',boots:'#3a2a1a'};
+    human(px,rect,o);
+    rect(5,1,2,1,o.hair); px(3,3,o.hair); px(12,2,o.hair);
+    rect(4,3,8,1,'#2f7a40'); px(12,3,'#2f7a40'); px(12,4,'#2f7a40'); px(13,5,'#2f7a40');
+    rect(7,9,2,2,'#b8f5b0'); px(7,9,'#e6ffe0');
+    rect(12,8,1,3,'#d8dde6'); px(12,11,'#8a5a2a');
+  });
+  SPR.minjun = buildSprite((px,rect) => {
+    cavalry(px,rect,{horse:'#9a6a3a',mane:'#4a2f18',saddle:'#c0392b',armor:'#3f7fc4',helm:'#2f4f7a',skin:'#f2c9a0',flag:'#3f7fc4'});
+  });
+  SPR.seokhun = buildSprite((px,rect) => {
+    const o = {skin:'#f2d2b0',hair:'#2a1a3a',cloth:'#7a4cb8',cloth2:'#e8d27a',pants:'#7a4cb8',boots:'#222'};
+    human(px,rect,o);
+    rect(4,8,8,6,'#7a4cb8'); rect(3,8,1,4,'#7a4cb8'); rect(12,8,1,4,'#7a4cb8'); rect(4,13,8,1,'#e8d27a'); rect(5,11,6,1,'#e8d27a');
+    px(5,14,'#222'); px(10,14,'#222'); px(4,11,o.skin); px(11,11,o.skin);
+    rect(5,1,6,1,'#1a1a2a'); rect(4,2,8,2,'#1a1a2a'); px(3,3,'#1a1a2a'); px(12,3,'#1a1a2a');
+    rect(2,4,1,10,'#7a5230'); rect(2,2,2,2,'#e6c8ff'); px(3,10,o.skin);
+    rect(12,9,2,3,'#f4f1e6'); px(13,11,'#c0392b');
+  });
+  SPR.seongmyeon = buildSprite((px,rect) => {
+    const o = {skin:'#f2c9a0',hair:'#9a6a3a',cloth:'#2fa39a',cloth2:'#f4f4f4',pants:'#4a5a5a',boots:'#3a2a1a'};
+    human(px,rect,o);
+    rect(4,2,8,2,'#f4f4f4'); px(4,3,'#f4f4f4'); px(11,3,'#f4f4f4'); px(7,2,'#d33'); px(8,2,'#d33'); px(7,1,'#d33'); px(8,1,'#d33');
+    rect(7,8,2,3,'#f4f4f4'); rect(6,9,4,1,'#f4f4f4');
+    bow(px,rect,'#8a5a2e');
+  });
+  SPR.bandit = buildSprite((px,rect) => {
+    const o = {skin:'#d9a27a',hair:'#222',cloth:'#7a3a2a',cloth2:'#3a2a1a',pants:'#3a3a3a',boots:'#222'};
+    human(px,rect,o);
+    rect(4,3,8,1,'#c03a2a'); px(12,3,'#c03a2a'); px(12,4,'#c03a2a');
+    rect(4,6,8,2,'#6a6a72');
+    px(6,5,'#e8e8e8'); px(9,5,'#e8e8e8'); px(6,4,'#1a1a1a'); px(9,4,'#1a1a1a');
+    rect(12,4,1,6,'#9aa0ad'); rect(12,10,1,2,'#5a3a1e'); px(12,3,'#c9ced8');
+  });
+  SPR.archer = buildSprite((px,rect) => {
+    const o = {skin:'#d9a27a',hair:'#222',cloth:'#6a5a3a',cloth2:'#3a2a1a',pants:'#3a3a2a',boots:'#222'};
+    human(px,rect,o);
+    rect(4,2,8,2,'#4a5a2a'); rect(3,3,1,5,'#4a5a2a'); rect(12,3,1,5,'#4a5a2a'); rect(4,4,1,3,'#4a5a2a'); rect(11,4,1,3,'#4a5a2a');
+    px(6,5,'#e8e8e8'); px(9,5,'#e8e8e8');
+    bow(px,rect,'#4a3018');
+  });
+  SPR.cav = buildSprite((px,rect) => {
+    cavalry(px,rect,{horse:'#3a3a44',mane:'#15151a',saddle:'#7a2f2f',armor:'#7a3a2a',helm:'#c03a2a',skin:'#d9a27a',flag:'#c03a2a'});
+  });
+  SPR.boss = buildSprite((px,rect) => {
+    rect(5,12,2,2,'#2a2030'); rect(9,12,2,2,'#2a2030'); rect(5,14,2,1,'#111'); rect(9,14,2,1,'#111');
+    rect(3,8,10,5,'#3a2a4a'); rect(3,11,10,1,'#7a2f2f'); rect(2,7,2,2,'#aab0bd'); rect(12,7,2,2,'#aab0bd');
+    px(7,10,'#e8e0c8'); px(8,10,'#e8e0c8');
+    rect(4,3,8,5,'#c98a6a'); rect(4,2,8,3,'#4a3a5a');
+    px(2,1,'#e8e0c8'); px(3,1,'#e8e0c8'); px(3,2,'#e8e0c8'); px(13,1,'#e8e0c8'); px(12,1,'#e8e0c8'); px(12,2,'#e8e0c8');
+    px(6,5,'#ff4a3a'); px(9,5,'#ff4a3a'); rect(5,7,6,1,'#222');
+    rect(14,3,1,10,'#7a5230'); rect(12,1,3,3,'#aab0bd'); px(12,2,'#d8dde6');
+  });
+}
+
+/* ========================= 유틸 ========================= */
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const keyOf = (x,y) => x+','+y;
+const G = {unlocked:0};
+let S = null;      // 전투 상태
+let T = 44;        // 타일 크기(px)
+let tileEls = [];
+
+/* ===== 저장 시스템: 각자 기기(브라우저)의 localStorage에만 저장 ===== */
+const SAVE_KEY = 'jihyeonjeon_save_v1';
+let MEMDB = null;
+function ensureDB(){
+  if(G.db) return G.db;
+  let db = null;
+  try{
+    localStorage.setItem('jhj_test','1'); localStorage.removeItem('jhj_test');
+    G.storageOK = true;
+    const v = localStorage.getItem(SAVE_KEY);
+    if(v){ const o = JSON.parse(v); if(o && Array.isArray(o.slots)) db = o; }
+    if(!db){
+      db = {slots:[null,null,null], cur:0};
+      const old = parseInt(localStorage.getItem('jihyeonjeon_unlocked')||'0');
+      if(old > 0) db.slots[0] = {unlocked:Math.min(old,CHAPTERS.length-1), battle:null, cleared:false, savedAt:Date.now()};
+    }
+  }catch(e){ G.storageOK = false; }
+  if(!db) db = MEMDB || {slots:[null,null,null], cur:0};
+  while(db.slots.length < 3) db.slots.push(null);
+  if(!(db.cur >= 0 && db.cur < 3)) db.cur = 0;
+  G.db = db; MEMDB = db; return db;
+}
+function commit(){
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(G.db)); G.storageOK = true; return true; }
+  catch(e){ G.storageOK = false; return false; }
+}
+function curSlot(create){
+  const db = ensureDB();
+  if(!db.slots[db.cur] && create) db.slots[db.cur] = {unlocked:0, battle:null, cleared:false, savedAt:Date.now()};
+  return db.slots[db.cur];
+}
+function loadProgress(){ const sl = curSlot(false); G.unlocked = sl ? sl.unlocked : 0; }
+function saveProgress(n, cleared){
+  const sl = curSlot(true);
+  sl.unlocked = Math.max(sl.unlocked, Math.min(n, CHAPTERS.length-1));
+  if(cleared) sl.cleared = true;
+  sl.battle = null; sl.savedAt = Date.now(); G.unlocked = sl.unlocked;
+  return commit();
+}
+function snapshot(){
+  return {ci:S.ci, turn:S.turn, done:S.done, nextId:S.nextId,
+    units:S.units.filter(u => u.alive).map(u => { const {el, ...r} = u; return JSON.parse(JSON.stringify(r)); })};
+}
+function saveBattle(manual){
+  if(!S || S.over) return false;
+  const sl = curSlot(true);
+  sl.battle = snapshot(); sl.savedAt = Date.now();
+  const ok = commit();
+  const t = $('#savetag');
+  if(t){ t.textContent = ok ? '💾 저장됨' : '⚠ 저장 실패'; t.className = ''; void t.offsetWidth; t.className = 'show'; }
+  return ok;
+}
+function resumeBattle(b){
+  const ch = CHAPTERS[b.ci];
+  if(!ch){ startChapter(0); return; }
+  showScreen('battle');
+  S = {ci:b.ci, ch, map:ch.map.map(r => r.split('')), units:b.units, turn:b.turn, phase:'player', mode:'idle', sel:null, focus:null,
+       hl:new Map(), busy:false, over:false, nextId:b.nextId || 100, done:b.done || {}, preview:null, defectPending:null};
+  S.units.forEach(u => { u.el = null; });
+  buildBoard(); updateAll(); checkAutoEnd();
+}
+function fmtDate(t){ try{ return new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+function showScreen(id){ for(const s of ['title','select','battle']) $('#screen-'+s).classList.toggle('hidden', s !== id); }
+
+/* ========================= 유닛 생성 ========================= */
+function makePlayer(key, lv, x, y, side){
+  const c = CHARS[key], b = c.base, g = c.grow, n = lv-1;
+  const hp = Math.round(b.hp + g.hp*n);
+  const u = {id:S.nextId++, side:side||'p', key, name:c.name, tag:c.tag, color:c.color, cls:c.cls, lv,
+    hp, maxHp:hp, str:Math.round(b.str+g.str*n), int:Math.round(b.int+g.int*n), def:Math.round(b.def+g.def*n),
+    mov:b.mov, rng:b.rng, luk:Math.round(b.luk+g.luk*n), atk:c.atk, x, y, acted:false, alive:true,
+    skill: c.skill ? Object.assign({}, c.skill) : null};
+  return u;
+}
+function makeEnemy(type, x, y, ci){
+  if(type[0] === '@'){
+    const u = makePlayer(type.slice(1), ci+1, x, y, 'e');
+    u.defector = true; u.hold = false; return u;
+  }
+  const t = ENEMY_T[type], m = (CHAPTERS[ci].emul||1) * (1 + 0.16*ci);
+  const hp = Math.round(t.hp*m);
+  return {id:S.nextId++, side:'e', key:type, name:t.name, tag:t.tag, color:t.color, cls:'', lv:ci+1,
+    hp, maxHp:hp, str:Math.round(t.str*m), int:Math.round(t.int*m), def:Math.round(t.def*m),
+    mov:t.mov, rng:t.rng, luk:t.luk, atk:t.atk, x, y, acted:false, alive:true, boss:!!t.boss, hold:!!t.hold, skill:null};
+}
+
+/* ========================= 보드 렌더링 ========================= */
+function layout(){
+  const availW = Math.min(window.innerWidth, 480) - 12;
+  const availH = window.innerHeight - 44 - 100 - 64 - 14;
+  T = Math.max(30, Math.min(52, Math.floor(availW/COLS), Math.floor(availH/ROWS)));
+  const b = $('#board');
+  b.style.width = (T*COLS+4)+'px'; b.style.height = (T*ROWS+4)+'px'; b.style.setProperty('--t', T+'px');
+  tileEls.forEach((el,i) => { const x=i%COLS, y=Math.floor(i/COLS); el.style.cssText = `left:${x*T}px;top:${y*T}px;width:${T}px;height:${T}px`; });
+  if(S) S.units.forEach(placeUnitEl);
+}
+function buildBoard(){
+  const b = $('#board');
+  b.querySelectorAll('.tile').forEach(e => e.remove());
+  tileEls = [];
+  for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
+    const el = document.createElement('div');
+    el.className = 'tile ' + TERRAIN[S.map[y][x]].cls + (((x+y)%2)?' alt':'');
+    el.dataset.base = el.className;
+    b.insertBefore(el, $('#units'));
+    tileEls.push(el);
+  }
+  $('#units').innerHTML = ''; $('#pops').innerHTML = '';
+  S.units.forEach(createUnitEl);
+  layout();
+}
+function createUnitEl(u){
+  const el = document.createElement('div');
+  el.innerHTML = '<div class="tok"></div><div class="hp"><i></i></div>';
+  el.firstChild.style.backgroundImage = `url(${SPR[u.key] || SPR.bandit})`;
+  $('#units').appendChild(el);
+  u.el = el; placeUnitEl(u);
+}
+function placeUnitEl(u){
+  const el = u.el; if(!el) return;
+  el.style.left = (u.x*T)+'px'; el.style.top = (u.y*T)+'px'; el.style.width = T+'px'; el.style.height = T+'px';
+  updateUnitEl(u);
+}
+function updateUnitEl(u){
+  const el = u.el; if(!el) return;
+  const keepFx = ['hit','pulse','spawn','dead'].filter(c => el.classList.contains(c));
+  el.className = 'unit ' + u.side + (u.boss?' boss':'') + (u.acted&&u.side==='p'?' done':'') + (S&&S.sel===u?' sel':'') + (keepFx.length?' '+keepFx.join(' '):'');
+  const r = Math.max(0, u.hp/u.maxHp), bar = el.querySelector('.hp i');
+  bar.style.width = (r*100)+'%'; bar.className = r<.3?'low':r<.6?'mid':'';
+}
+function shade(hex){ const n=parseInt(hex.slice(1),16); const f=v=>Math.max(0,Math.round(v*.55)); return `rgb(${f(n>>16)},${f((n>>8)&255)},${f(n&255)})`; }
+function updateAll(){ S.units.forEach(u => { if(u.alive) updateUnitEl(u); }); paintTiles(); renderInfo(); renderMenu(); renderHud(); }
+function paintTiles(){
+  tileEls.forEach((el,i) => {
+    const x=i%COLS, y=Math.floor(i/COLS), h = S.hl.get(keyOf(x,y));
+    el.className = el.dataset.base + (h ? ' hl-'+h : '') + (S.sel && S.sel.x===x && S.sel.y===y ? ' hl-sel' : '');
+  });
+}
+function popup(u, text, cls){
+  const p = document.createElement('div');
+  p.className = 'pop ' + cls; p.textContent = text;
+  p.style.left = (u.x*T + T/2)+'px'; p.style.top = (u.y*T)+'px';
+  $('#pops').appendChild(p); setTimeout(() => p.remove(), 1000);
+}
+function fx(u, cls, ms){ if(!u.el) return; u.el.classList.add(cls); setTimeout(() => u.el && u.el.classList.remove(cls), ms); }
+
+/* ========================= HUD / 정보 / 메뉴 ========================= */
+function renderHud(){
+  $('#h-title').textContent = `제${S.ci+1}장 ${S.ch.title}`;
+  const t = $('#h-turn'); t.textContent = (S.phase==='player' ? '아군 ' : '적군 ') + S.turn + '턴';
+  t.classList.toggle('enemy', S.phase!=='player');
+}
+function statLine(u){ return `<span>힘 <b>${u.str}</b></span><span>지력 <b>${u.int}</b></span><span>방어 <b>${u.def}</b></span><span>운 <b>${u.luk}</b></span><span>이동 <b>${u.mov}</b></span><span>사거리 <b>${u.rng}</b></span>`; }
+function renderInfo(){
+  const el = $('#info');
+  if(S.preview){ el.innerHTML = S.preview; return; }
+  const u = S.focus && S.focus.alive ? S.focus : null;
+  if(!u){
+    el.innerHTML = `<div class="nm">${S.ch.place} <small>목표: 적 전멸 · 지현 생존</small></div>
+      <div class="st"><span>아군 <b>${S.units.filter(a=>a.alive&&a.side==='p').length}</b></span><span>적군 <b>${S.units.filter(a=>a.alive&&a.side==='e').length}</b></span></div>
+      <div class="skl">아군 유닛을 눌러 이동하고, 행동을 고르세요. 적을 누르면 정보를 볼 수 있어요.</div>`;
+    return;
+  }
+  const tile = TERRAIN[S.map[u.y][u.x]];
+  el.innerHTML = `<div class="nm">${u.name} <small>${u.cls?u.cls+' · ':''}Lv.${u.lv} · ${tile.name}${tile.def?' (방어+'+tile.def+')':''}</small></div>
+    <div class="bar"><i style="width:${u.hp/u.maxHp*100}%"></i></div>
+    <div class="st"><span>HP <b>${u.hp}/${u.maxHp}</b></span>${statLine(u)}</div>
+    ${u.skill ? `<div class="skl">스킬 ${u.skill.name} ×${u.skill.uses} — ${u.skill.desc}</div>` : ''}`;
+}
+function renderMenu(){
+  const m = $('#menu'); m.innerHTML = '';
+  const add = (label, fn, cls, dis) => { const b = document.createElement('button'); b.className = 'btn '+(cls||''); b.textContent = label; if(dis) b.disabled = true; b.onclick = fn; m.appendChild(b); };
+  if(S.busy || S.phase!=='player' || S.over){ add(S.phase==='player' ? '…' : '적군 행동 중…', ()=>{}, '', true); return; }
+  if(S.mode==='idle') add('턴 종료', askEndTurn, 'gold');
+  else if(S.mode==='move') add('취소', cancelSel);
+  else if(S.mode==='menu'){
+    const u = S.sel;
+    add('공격', () => startTarget('attack'), 'gold', targetsFor(u,'attack').length===0);
+    if(u.skill) add(`${u.skill.name} ×${u.skill.uses}`, () => startTarget('skill'), '', u.skill.uses<=0 || targetsFor(u,'skill').length===0);
+    add('대기', () => finishUnit(u));
+    add('되돌리기', undoMove);
+  } else if(S.mode==='target') add('뒤로', backToMenu);
+}
+
+/* ========================= 지형/범위 ========================= */
+const unitAt = (x,y) => S.units.find(u => u.alive && u.x===x && u.y===y);
+const dist = (a,b) => Math.abs(a.x-b.x) + Math.abs(a.y-b.y);
+function reachMap(u){
+  const best = new Map([[keyOf(u.x,u.y),0]]); const q = [[u.x,u.y,0]];
+  while(q.length){
+    q.sort((a,b) => a[2]-b[2]);
+    const [x,y,c] = q.shift();
+    if(c > best.get(keyOf(x,y))) continue;
+    for(const [dx,dy] of DIRS){
+      const nx=x+dx, ny=y+dy;
+      if(nx<0||ny<0||nx>=COLS||ny>=ROWS) continue;
+      const t = TERRAIN[S.map[ny][nx]]; if(t.block) continue;
+      const o = unitAt(nx,ny); if(o && o.side!==u.side) continue;
+      const nc = c + t.cost; if(nc > u.mov) continue;
+      const k = keyOf(nx,ny);
+      if(!best.has(k) || nc < best.get(k)){ best.set(k,nc); q.push([nx,ny,nc]); }
+    }
+  }
+  const res = new Map();
+  for(const [k,c] of best){ const [x,y] = k.split(',').map(Number); const o = unitAt(x,y); if(!o || o===u) res.set(k,c); }
+  return res;
+}
+function distField(){
+  const d = Array.from({length:ROWS}, () => Array(COLS).fill(999)); const q = [];
+  S.units.filter(u => u.alive && u.side==='p').forEach(p => { d[p.y][p.x] = 0; q.push([p.x,p.y]); });
+  while(q.length){
+    const [x,y] = q.shift();
+    for(const [dx,dy] of DIRS){
+      const nx=x+dx, ny=y+dy;
+      if(nx<0||ny<0||nx>=COLS||ny>=ROWS || TERRAIN[S.map[ny][nx]].block) continue;
+      if(d[ny][nx] > d[y][x]+1){ d[ny][nx] = d[y][x]+1; q.push([nx,ny]); }
+    }
+  }
+  return d;
+}
+const enemiesIn = (u,min,max) => S.units.filter(o => o.alive && o.side!==u.side && dist(u,o)>=min && dist(u,o)<=max);
+function targetsFor(u, act){
+  if(act==='attack') return enemiesIn(u,1,u.rng);
+  const s = u.skill;
+  if(s.kind==='ally') return S.units.filter(a => a.alive && a.side==='p' && dist(u,a)<=2 && a.hp<a.maxHp);
+  return enemiesIn(u,1,u.rng);
+}
+
+/* ========================= 전투 계산 ========================= */
+function baseDmg(att, def, kind, mult){
+  const t = TERRAIN[S.map[def.y][def.x]];
+  const v = kind==='magic' ? att.int*1.3*mult - def.def*0.25 - t.def*0.5 : att.str*mult - def.def*0.7 - t.def;
+  return Math.max(1, v);
+}
+function expectDmg(att, def, kind, mult){
+  const b = baseDmg(att,def,kind,mult);
+  return {avg:Math.round(b*(1+Math.min(100,att.luk)/200)), crit:Math.min(100,att.luk), miss: kind==='magic'?0:Math.min(25,def.luk*.5)};
+}
+function rollHit(att, def, kind, mult, critMult){
+  if(kind!=='magic' && Math.random()*100 < Math.min(25, def.luk*.5)) return {miss:true, dmg:0};
+  const b = baseDmg(att,def,kind,mult);
+  let crit = false, cm = 1;
+  if(critMult){ crit = true; cm = critMult; }
+  else if(Math.random()*100 < att.luk){ crit = true; cm = 1.5; }
+  return {dmg:Math.max(1, Math.round(b*cm*(0.9+Math.random()*0.2))), crit};
+}
+function applyDamage(t, d){
+  t.hp -= d;
+  if(t.hp <= 0){
+    if(t.defector){ t.hp = 1; S.defectPending = t; }
+    else { t.hp = 0; t.alive = false; }
+  }
+  updateUnitEl(t);
+}
+async function strike(att, tgt, kind, mult, opts){
+  opts = opts || {};
+  fx(att,'pulse',260); await sleep(200);
+  const r = rollHit(att, tgt, kind, mult, opts.crit);
+  if(r.miss){ popup(tgt,'빗나감','miss'); await sleep(450); return r; }
+  applyDamage(tgt, r.dmg);
+  popup(tgt, (opts.label || (r.crit?'치명! ':'')) + r.dmg, r.crit?'crit':'dmg');
+  fx(tgt,'hit',320);
+  await sleep(480);
+  if(!tgt.alive) await killAnim(tgt);
+  return r;
+}
+async function killAnim(u){ if(u.el){ u.el.classList.add('dead'); } await sleep(420); if(u.el){ u.el.remove(); u.el = null; } }
+async function counter(att, tgt){
+  if(!tgt.alive || !att.alive || tgt.side===att.side || dist(att,tgt) > tgt.rng) return;
+  await sleep(120);
+  const k = tgt.atk;
+  await strike(tgt, att, k, k==='magic'?.9:1, {});
+}
+async function performAction(att, tgt, act){
+  if(act==='attack'){
+    const k = att.atk, m = k==='magic'?.9:1;
+    await strike(att,tgt,k,m); await counter(att,tgt);
+    return;
+  }
+  const s = att.skill; s.uses--;
+  if(s.type==='phys'){ await strike(att,tgt,'phys',s.mult); await counter(att,tgt); }
+  else if(s.type==='lucky'){
+    const big = Math.random() < .3;
+    await strike(att,tgt,'phys',s.mult,{crit:big?3:2, label:big?'대박!! ':'치명! '}); await counter(att,tgt);
+  }
+  else if(s.type==='double'){
+    await strike(att,tgt,'phys',s.mult);
+    if(tgt.alive) await strike(att,tgt,'phys',s.mult);
+    await counter(att,tgt);
+  }
+  else if(s.type==='aoe'){
+    const group = [tgt, ...S.units.filter(o => o.alive && o.side===tgt.side && o!==tgt && dist(o,tgt)===1)];
+    for(const o of group){ if(o.alive) await strike(att,o,'magic',s.mult,{label:'🔥'}); }
+  }
+  else if(s.type==='heal'){
+    const amt = Math.round(att.int*1.5) + 6;
+    fx(att,'pulse',260); await sleep(200);
+    const real = Math.min(amt, tgt.maxHp - tgt.hp);
+    tgt.hp += real; updateUnitEl(tgt);
+    popup(tgt, '+'+real, 'heal'); await sleep(550);
+  }
+}
+async function afterAction(){
+  if(checkEnd()) return;
+  if(S.defectPending){ const d = S.defectPending; S.defectPending = null; await doDefect(d); }
+}
+function resetInput(){
+  if(S.mode==='target') backToMenu();
+  if(S.mode==='menu') undoMove();
+  if(S.mode==='move') cancelSel();
+}
+function checkEnd(){
+  if(S.over) return true;
+  const lord = S.units.find(u => u.key==='jihyeon' && u.side==='p');
+  if(!lord || !lord.alive){ S.over = true; setTimeout(defeat, 350); return true; }
+  if(!S.units.some(u => u.alive && u.side==='e')){ S.over = true; setTimeout(victory, 350); return true; }
+  return false;
+}
+
+/* ========================= 플레이어 조작 ========================= */
+function onBoardTap(ev){
+  if(!S || S.busy || S.over || S.phase!=='player') return;
+  const r = $('#board').getBoundingClientRect();
+  const x = Math.floor((ev.clientX - r.left - 2)/T), y = Math.floor((ev.clientY - r.top - 2)/T);
+  if(x<0||y<0||x>=COLS||y>=ROWS) return;
+  const u = unitAt(x,y);
+  if(S.mode==='idle'){
+    if(u && u.side==='p' && !u.acted) selectUnit(u);
+    else { S.focus = u || null; S.hl = new Map(); if(u){ showRange(u); } updateAll(); }
+  } else if(S.mode==='move'){
+    if(u && u!==S.sel && u.side==='p' && !u.acted){ cancelSel(true); selectUnit(u); }
+    else if(S.reach.has(keyOf(x,y)) && (!u || u===S.sel)) moveTo(x,y);
+    else if(u && u.side==='e'){ S.focus = u; renderInfo(); }
+    else cancelSel();
+  } else if(S.mode==='target'){
+    const tg = S.tgts.find(t => t.x===x && t.y===y);
+    if(!tg){ backToMenu(); return; }
+    if(S.pending === tg) execAction(S.sel, tg);
+    else setPending(tg);
+  }
+}
+function showRange(u){
+  const reach = reachMap(u);
+  for(const k of reach.keys()){
+    const [x,y] = k.split(',').map(Number);
+    for(let dy=-u.rng;dy<=u.rng;dy++) for(let dx=-u.rng;dx<=u.rng;dx++){
+      const d = Math.abs(dx)+Math.abs(dy); if(d<1||d>u.rng) continue;
+      const nx=x+dx, ny=y+dy; if(nx<0||ny<0||nx>=COLS||ny>=ROWS) continue;
+      if(!S.hl.has(keyOf(nx,ny))) S.hl.set(keyOf(nx,ny),'atk');
+    }
+  }
+  for(const k of reach.keys()) S.hl.set(k,'move');
+}
+function selectUnit(u){
+  S.sel = u; S.focus = u; S.mode = 'move'; S.origin = {x:u.x,y:u.y}; S.reach = reachMap(u); S.hl = new Map();
+  for(const k of S.reach.keys()) S.hl.set(k,'move');
+  updateAll();
+}
+function cancelSel(silent){
+  S.sel = null; S.mode = 'idle'; S.hl = new Map(); S.preview = null;
+  if(!silent) updateAll();
+}
+async function moveTo(x,y){
+  const u = S.sel; S.busy = true; S.hl = new Map();
+  u.x = x; u.y = y; placeUnitEl(u); paintTiles();
+  await sleep(280);
+  S.busy = false; S.mode = 'menu'; showMenuHl(); updateAll();
+}
+function showMenuHl(){
+  S.hl = new Map();
+  enemiesIn(S.sel,1,S.sel.rng).forEach(e => S.hl.set(keyOf(e.x,e.y),'atk'));
+}
+function undoMove(){
+  const u = S.sel; u.x = S.origin.x; u.y = S.origin.y; placeUnitEl(u);
+  S.mode = 'move'; S.reach = reachMap(u); S.hl = new Map();
+  for(const k of S.reach.keys()) S.hl.set(k,'move');
+  updateAll();
+}
+function startTarget(act){
+  const u = S.sel; S.act = act; S.mode = 'target'; S.tgts = targetsFor(u, act); S.pending = null; S.preview = null;
+  S.hl = new Map();
+  const ally = act==='skill' && u.skill.kind==='ally';
+  S.tgts.forEach(t => S.hl.set(keyOf(t.x,t.y), ally?'heal':'atk'));
+  S.preview = `<div class="pv">대상을 눌러 확인하고, 한 번 더 누르면 실행합니다.</div>`;
+  updateAll();
+}
+function setPending(tg){
+  const u = S.sel; S.pending = tg;
+  S.hl = new Map(); S.tgts.forEach(t => S.hl.set(keyOf(t.x,t.y), (S.act==='skill'&&u.skill.kind==='ally')?'heal':'atk'));
+  let msg;
+  if(S.act==='skill' && u.skill.type==='heal'){
+    msg = `${tg.name} 회복 약 +${Math.min(tg.maxHp-tg.hp, Math.round(u.int*1.5)+6)}`;
+  } else {
+    let k = u.atk, m = k==='magic'?.9:1, hits = 1, extra = '';
+    if(S.act==='skill'){ const s = u.skill; m = s.mult; k = s.type==='aoe' ? 'magic' : 'phys'; if(s.type==='double') hits = 2; if(s.type==='aoe') { extra = ' (주변 적에게도 번짐)'; S.units.filter(o=>o.alive&&o.side===tg.side&&o!==tg&&dist(o,tg)===1).forEach(o=>S.hl.set(keyOf(o.x,o.y),'aoe')); } if(s.type==='lucky') extra = ' (확정 치명타)'; }
+    const e = expectDmg(u,tg,k,m);
+    let avg = e.avg*hits; if(S.act==='skill'&&u.skill.type==='lucky') avg = Math.round(baseDmg(u,tg,k,m)*2);
+    msg = `${tg.name}에게 예상 피해 약 <b>${avg}</b> (HP ${tg.hp}) · 회피 ${e.miss}%${extra}`;
+  }
+  S.preview = `<div class="pv">${msg}</div><div class="skl">같은 대상을 한 번 더 누르면 실행합니다.</div>`;
+  updateAll();
+}
+function backToMenu(){ S.mode = 'menu'; S.pending = null; S.preview = null; showMenuHl(); updateAll(); }
+async function execAction(u, tgt){
+  S.busy = true; const act = S.act;
+  S.hl = new Map(); S.preview = null; paintTiles(); renderMenu();
+  await performAction(u, tgt, act);
+  await afterAction();
+  if(S.over){ updateAll(); return; }
+  finishUnit(u, true);
+}
+function finishUnit(u, wasBusy){
+  u.acted = true; S.sel = null; S.mode = 'idle'; S.pending = null; S.preview = null; S.act = null; S.hl = new Map(); S.busy = false;
+  updateAll();
+  checkAutoEnd();
+}
+async function checkAutoEnd(){
+  if(S.over || S.phase!=='player') return;
+  if(!S.units.some(u => u.alive && u.side==='p' && !u.acted)){ await sleep(400); if(!S.busy && !S.over) endPlayerTurn(); }
+}
+async function askEndTurn(){
+  const left = S.units.filter(u => u.alive && u.side==='p' && !u.acted).length;
+  if(left > 0){
+    const r = await overlay(`<p>아직 행동하지 않은 아군이 <b>${left}명</b> 있어요.<br>턴을 종료할까요?</p>`, [{id:'y',label:'턴 종료',cls:'gold'},{id:'n',label:'계속하기'}]);
+    if(r !== 'y') return;
+  }
+  endPlayerTurn();
+}
+
+/* ========================= 턴 진행 ========================= */
+async function banner(text, enemy){
+  const b = $('#banner'); b.textContent = text; b.className = enemy ? 'enemy' : '';
+  void b.offsetWidth; b.classList.add('show'); await sleep(1050); b.className = '';
+}
+async function startPlayerPhase(){
+  S.phase = 'player'; S.busy = true; S.mode = 'idle'; S.sel = null; S.focus = null; S.hl = new Map(); S.preview = null;
+  S.units.forEach(u => { if(u.side==='p') u.acted = false; });
+  updateAll();
+  await banner(`${S.turn}턴 · 아군의 턴`);
+  const d = S.units.find(u => u.alive && u.defector && u.side==='e');
+  if(d && S.ch.defect && S.turn >= S.ch.defect.turn) await doDefect(d);
+  for(const r of (S.ch.reinforce||[])){
+    if(r.turn === S.turn && !S.done[r.key]){ S.done[r.key] = true; await spawnAlly(r); }
+  }
+  S.busy = false; S.units.forEach(u => { if(u.side==='p') u.acted = false; });
+  updateAll();
+  saveBattle(false);
+}
+async function spawnAlly(r){
+  let x = r.x, y = r.y;
+  if(unitAt(x,y)){ // 가까운 빈 칸
+    let best=null, bd=99;
+    for(let yy=0;yy<ROWS;yy++) for(let xx=0;xx<COLS;xx++){ if(TERRAIN[S.map[yy][xx]].block||unitAt(xx,yy)) continue; const d=Math.abs(xx-r.x)+Math.abs(yy-r.y); if(d<bd){bd=d;best={x:xx,y:yy};} }
+    x = best.x; y = best.y;
+  }
+  const u = makePlayer(r.key, S.ci+1, x, y); u.acted = false;
+  S.units.push(u); createUnitEl(u); fx(u,'spawn',650); updateAll();
+  await sleep(500);
+  await dialog(r.lines);
+  await toast(`${u.name}이(가) 아군으로 합류했다!`);
+}
+async function doDefect(d){
+  await dialog(S.ch.defect.lines);
+  d.defector = false; d.side = 'p'; d.hp = d.maxHp; d.acted = false; d.hold = false;
+  updateUnitEl(d); updateAll();
+  await toast(`${d.name}이(가) 아군으로 돌아섰다!`);
+}
+async function toast(text){
+  await overlay(`<div class="big">⚔️</div><p style="font-size:17px;color:#f0cf7f;font-weight:700">${text}</p>`, [{id:'ok',label:'좋아!',cls:'gold'}]);
+}
+async function endPlayerTurn(){
+  if(S.busy || S.over || S.phase!=='player') return;
+  S.busy = true; S.sel = null; S.mode = 'idle'; S.hl = new Map(); S.preview = null; S.phase = 'enemy';
+  updateAll();
+  await banner('적군의 턴', true);
+  for(const e of S.units.filter(u => u.alive && u.side==='e')){
+    if(!e.alive || e.side!=='e') continue;
+    await enemyAct(e);
+    if(S.over) return;
+  }
+  await poisonTick();
+  if(S.over) return;
+  S.turn++;
+  await startPlayerPhase();
+}
+async function poisonTick(){
+  let any = false;
+  for(const u of S.units){
+    if(!u.alive) continue;
+    if(S.map[u.y][u.x]==='p'){ const d = Math.min(3, u.hp-1); u.hp -= d; updateUnitEl(u); popup(u,'☠'+d,'poison'); any = true; }
+  }
+  if(any) await sleep(700);
+}
+async function moveUnit(u,x,y){ if(u.x===x && u.y===y) return; u.x = x; u.y = y; placeUnitEl(u); await sleep(300); }
+async function enemyAct(e){
+  const reach = reachMap(e);
+  const players = S.units.filter(u => u.alive && u.side==='p');
+  let best = null;
+  for(const k of reach.keys()){
+    const [x,y] = k.split(',').map(Number);
+    for(const p of players){
+      const d = Math.abs(p.x-x) + Math.abs(p.y-y);
+      if(d<1 || d>e.rng) continue;
+      const est = expectDmg(e,p,e.atk,e.atk==='magic'?.9:1).avg;
+      let s = est + (est>=p.hp?100:0) + (p.key==='jihyeon'?25:0) + (1-p.hp/p.maxHp)*20 + TERRAIN[S.map[y][x]].def*2 - reach.get(k)*0.1;
+      if(e.rng>1) s += d*3;
+      if(!best || s>best.s) best = {s,x,y,p};
+    }
+  }
+  S.focus = e; renderInfo();
+  if(best){
+    await moveUnit(e,best.x,best.y);
+    await performAction(e, best.p, 'attack');
+    await afterAction();
+    if(S.over) return;
+  } else if(!e.hold){
+    const f = distField(); let bt = null;
+    for(const k of reach.keys()){
+      const [x,y] = k.split(',').map(Number); const v = f[y][x];
+      if(!bt || v<bt.v || (v===bt.v && reach.get(k)>bt.c)) bt = {x,y,v,c:reach.get(k)};
+    }
+    if(bt) await moveUnit(e,bt.x,bt.y);
+  }
+  e.acted = true;
+}
+
+/* ========================= 결과 ========================= */
+async function victory(){
+  S.busy = true; S.hl = new Map(); updateAll();
+  const ch = S.ch, last = S.ci === CHAPTERS.length-1;
+  await overlay(`<div class="big">🚩</div><h3>제${S.ci+1}장 승리!</h3><p>${S.turn}턴 만에 ${ch.place}을(를) 지켜냈다.</p><p style="color:#a8d8a0">전원 HP 회복 · Lv.${S.ci+1} → Lv.${S.ci+2}</p>`, [{id:'ok',label:'이야기 계속',cls:'gold'}]);
+  await dialog(ch.outro);
+  if(ch.joins){
+    const c = CHARS[ch.joins];
+    await overlay(`<div class="big"><span class="spr" style="display:inline-block;width:96px;height:96px;background-image:url(${SPR[ch.joins]})"></span></div><h3>${c.name} 합류!</h3><p>${c.cls} · 스킬 『${c.skill.name}』</p><p style="font-size:12px;color:#b7a583">${c.skill.desc}</p>`, [{id:'ok',label:'환영한다',cls:'gold'}]);
+  }
+  saveProgress(S.ci+1, last);
+  if(last){
+    await overlay(`<div class="big">🐉</div><h3>제1부 완</h3><p>다섯 동료가 모였다.<br>그러나 대륙을 삼키려는 <b>흑룡공</b>의 군세가 다가온다…</p><p style="color:#b7a583">제6장 「연합의 깃발」에 계속</p>`, [{id:'t',label:'타이틀로',cls:'gold'},{id:'s',label:'장 선택'}]).then(r => r==='s' ? openSelect() : openTitle());
+  } else {
+    const r = await overlay(`<h3>다음 장으로</h3><p>제${S.ci+2}장 「${CHAPTERS[S.ci+1].title}」</p>`, [{id:'n',label:'출발!',cls:'gold'},{id:'s',label:'장 선택'},{id:'t',label:'타이틀'}]);
+    if(r==='n') startChapter(S.ci+1); else if(r==='s') openSelect(); else openTitle();
+  }
+}
+async function defeat(){
+  S.busy = true; updateAll();
+  const r = await overlay(`<div class="big">💀</div><h3>패배…</h3><p>지현이 쓰러졌다.<br>깃발은 아직 꺾이지 않았다. 다시 일어서자!</p>`, [{id:'r',label:'다시 도전',cls:'gold'},{id:'s',label:'장 선택'},{id:'t',label:'타이틀'}]);
+  if(r==='r') startChapter(S.ci); else if(r==='s') openSelect(); else openTitle();
+}
+
+/* ========================= 대화 / 오버레이 ========================= */
+function dialog(lines){
+  return new Promise(res => {
+    if(!lines || !lines.length) return res();
+    const d = $('#dialog'); let i = 0, typing = false, timer = null, full = '';
+    function showLine(){
+      const [who,text] = lines[i], c = CHARS[who];
+      d.classList.toggle('narr', !c);
+      const pt = $('#dportrait');
+      pt.style.visibility = c ? 'visible' : 'hidden'; pt.style.backgroundColor = c ? shade(c.color) : 'transparent'; pt.style.backgroundImage = c ? `url(${SPR[who]})` : 'none';
+      $('#dname').textContent = c ? c.name : '';
+      full = text; $('#dtext').textContent = ''; let n = 0; typing = true; clearInterval(timer);
+      timer = setInterval(() => { n++; $('#dtext').textContent = full.slice(0,n); if(n >= full.length){ clearInterval(timer); typing = false; } }, 24);
+    }
+    function close(){ clearInterval(timer); d.classList.add('hidden'); d.onclick = null; res(); }
+    d.classList.remove('hidden');
+    d.onclick = e => {
+      if(e.target.id==='dskip'){ close(); return; }
+      if(typing){ clearInterval(timer); $('#dtext').textContent = full; typing = false; return; }
+      i++; if(i >= lines.length) close(); else showLine();
+    };
+    showLine();
+  });
+}
+function overlay(html, buttons){
+  return new Promise(res => {
+    const o = $('#overlay');
+    o.innerHTML = `<div class="card">${html}<div class="btns">${buttons.map(b => `<button class="btn ${b.cls||''}" data-id="${b.id}">${b.label}</button>`).join('')}</div></div>`;
+    o.classList.remove('hidden');
+    o.onclick = e => { const b = e.target.closest('button'); if(!b) return; o.classList.add('hidden'); o.onclick = null; res(b.dataset.id); };
+  });
+}
+async function splash(no, title){
+  const s = $('#splash'); s.innerHTML = `<div class="no">${no}</div><div class="tt">${title}</div>`; s.classList.remove('hidden');
+  await sleep(1700); s.classList.add('hidden');
+}
+
+/* ========================= 챕터 시작 / 화면 ========================= */
+async function startChapter(i){
+  const ch = CHAPTERS[i];
+  curSlot(true);
+  showScreen('battle');
+  S = {ci:i, ch, map:ch.map.map(r => r.split('')), units:[], turn:1, phase:'player', mode:'idle', sel:null, focus:null,
+       hl:new Map(), busy:true, over:false, nextId:1, done:{}, preview:null, defectPending:null};
+  const party = ORDER.filter(k => CHARS[k].join < i+1 && CHARS[k].join <= i);
+  party.forEach((k,idx) => { const p = ch.start[idx] || ch.start[0]; S.units.push(makePlayer(k, i+1, p[0], p[1])); });
+  ch.enemies.forEach(([t,x,y]) => S.units.push(makeEnemy(t,x,y,i)));
+  buildBoard(); updateAll();
+  await splash(`제 ${i+1} 장`, ch.title);
+  await dialog(ch.intro);
+  startPlayerPhase();
+}
+function openTitle(){
+  showScreen('title'); ensureDB(); loadProgress();
+  const any = G.db.slots.some(Boolean);
+  $('#b-cont').style.display = any ? '' : 'none';
+  $('#b-select').style.display = any ? '' : 'none';
+  $('#save-note').textContent = G.storageOK ? '💾 기록은 이 기기(이 브라우저)에만 저장돼요' : '⚠ 이 환경에서는 저장이 막혀 있어요. 창을 닫으면 기록이 사라져요';
+}
+function slotLabel(sl){
+  if(!sl) return '비어 있음';
+  if(sl.battle && CHAPTERS[sl.battle.ci]) return `⚔ 제${sl.battle.ci+1}장 「${CHAPTERS[sl.battle.ci].title}」 ${sl.battle.turn}턴 진행 중`;
+  if(sl.cleared) return '🎉 제1부 클리어';
+  return `제${sl.unlocked+1}장 시작 전`;
+}
+function openSlots(mode){
+  const db = ensureDB(); showScreen('select');
+  const el = $('#screen-select');
+  el.innerHTML = `<h2 class="serif">${mode==='new' ? '새 게임 · 슬롯 선택' : '이어하기 · 불러오기'}</h2>` +
+    db.slots.slice(0,3).map((sl,i) => `<div class="slot ${sl?'':'empty'}" data-i="${i}"><div><div class="tt">슬롯 ${i+1}${sl && db.cur===i ? ' · 마지막 플레이' : ''}</div><div class="ss">${slotLabel(sl)}</div><div class="ss">${sl ? '해금 제'+(sl.unlocked+1)+'장까지 · '+fmtDate(sl.savedAt) : ''}</div></div>${sl ? `<button class="del" data-del="${i}">삭제</button>` : ''}</div>`).join('') +
+    `<div class="ss" style="margin:4px 2px">${G.storageOK ? '💾 저장은 이 기기(브라우저)에만 남고, 다른 기기와는 공유되지 않아요.' : '⚠ 이 환경에서는 저장이 막혀 있어요.'}</div><button class="btn" id="sel-back">← 타이틀</button>`;
+  el.onclick = async e => {
+    if(e.target.id === 'sel-back'){ openTitle(); return; }
+    const d = e.target.closest('[data-del]');
+    if(d){
+      const i = +d.dataset.del;
+      const r = await overlay(`<p>슬롯 ${i+1}의 기록을 삭제할까요?<br>되돌릴 수 없어요.</p>`, [{id:'y',label:'삭제',cls:'gold'},{id:'n',label:'취소'}]);
+      if(r === 'y'){ db.slots[i] = null; commit(); openSlots(mode); }
+      return;
+    }
+    const c = e.target.closest('.slot'); if(!c) return;
+    const i = +c.dataset.i, sl = db.slots[i];
+    if(mode === 'new'){
+      if(sl){
+        const r = await overlay(`<p>슬롯 ${i+1}에 이미 기록이 있어요.<br><b>덮어쓰고 새로 시작</b>할까요?</p>`, [{id:'y',label:'덮어쓰기',cls:'gold'},{id:'n',label:'취소'}]);
+        if(r !== 'y') return;
+      }
+      db.slots[i] = {unlocked:0, battle:null, cleared:false, savedAt:Date.now()}; db.cur = i; commit(); loadProgress(); startChapter(0);
+    } else {
+      if(!sl) return;
+      db.cur = i; commit(); loadProgress();
+      if(sl.battle && CHAPTERS[sl.battle.ci]) resumeBattle(sl.battle);
+      else startChapter(Math.min(sl.unlocked, CHAPTERS.length-1));
+    }
+  };
+}
+function openSelect(){
+  ensureDB(); loadProgress(); showScreen('select');
+  const sl = curSlot(false), el = $('#screen-select');
+  el.innerHTML = `<h2 class="serif">장 선택 <small style="font-size:13px;color:#a89677">슬롯 ${G.db.cur+1}</small></h2>` + CHAPTERS.map((c,i) => `<button class="chrow ${i>G.unlocked?'lock':''}" data-i="${i}"><span class="no">${i+1}</span><span><div class="tt">${c.title}</div><div class="ss">${c.place}${i>G.unlocked?' · 🔒':''}</div></span></button>`).join('') + '<button class="btn" id="sel-back" style="margin-top:8px">← 타이틀</button>';
+  el.onclick = async e => {
+    const b = e.target.closest('button'); if(!b) return;
+    if(b.id === 'sel-back'){ openTitle(); return; }
+    const i = +b.dataset.i; if(i > G.unlocked) return;
+    if(sl && sl.battle && sl.battle.ci !== i){
+      const r = await overlay(`<p>이 슬롯에 저장된 전투(제${sl.battle.ci+1}장 ${sl.battle.turn}턴)가 있어요.<br>다른 장을 시작하면 그 저장이 사라져요. 계속할까요?</p>`, [{id:'y',label:'계속',cls:'gold'},{id:'n',label:'취소'}]);
+      if(r !== 'y') return;
+    }
+    startChapter(i);
+  };
+}
+async function showHelp(){
+  await overlay(`<h3>플레이 방법</h3><div class="left">
+  <p>① 아군 유닛을 눌러 <b>파란 칸</b>으로 이동</p>
+  <p>② <b>공격 / 스킬 / 대기</b> 선택 후 대상을 눌러 <b>예상 피해</b> 확인 → 한 번 더 누르면 실행</p>
+  <p>③ 모든 아군이 행동하면 자동으로 턴이 넘어가요.</p>
+  <p>🌲 숲은 방어 +2, 이동 비용 2 · ☠ 독 늪은 턴마다 피해 · 바위/물은 통과 불가</p>
+  <p>🍀 <b>운</b>이 높으면 치명타·회피 확률이 올라가요.</p>
+  <p>⚠ <b>지현</b>이 쓰러지면 패배!</p></div>`, [{id:'ok',label:'알겠어요',cls:'gold'}]);
+}
+
+/* ========================= 초기화 ========================= */
+function init(){
+  initSprites(); loadProgress();
+  $('#title-party').innerHTML = ORDER.map(k => `<div class="spr" style="width:44px;height:44px;background-image:url(${SPR[k]})"></div>`).join('');
+  $('#b-new').onclick = () => openSlots('new');
+  $('#b-cont').onclick = () => openSlots('load');
+  $('#b-select').onclick = openSelect;
+  $('#b-help').onclick = showHelp;
+  $('#h-menu').onclick = async () => {
+    if(!S || S.over || S.busy || S.phase !== 'player') return;
+    resetInput();
+    const r = await overlay('<h3>일시 정지</h3><p style="font-size:12px;color:#b7a583">턴이 시작될 때마다 자동 저장돼요.<br>저장은 이 기기에만 남아요.</p>',
+      [{id:'c',label:'계속하기',cls:'gold'},{id:'sv',label:'💾 지금 저장하기'},{id:'t',label:'저장하고 타이틀로'},{id:'s',label:'장 선택'},{id:'r',label:'이 장 다시 시작'}]);
+    if(r === 'sv'){
+      const ok = saveBattle(true);
+      await overlay(`<div class="big">${ok?'💾':'⚠️'}</div><p style="font-size:16px;font-weight:700;color:${ok?'#f0cf7f':'#ff9a8a'}">${ok ? '저장했어요!' : '저장에 실패했어요'}</p><p style="font-size:12px">${ok ? `슬롯 ${G.db.cur+1} · 이 기기에만 저장돼요` : '이 환경에서는 저장이 막혀 있어요.'}</p>`, [{id:'ok',label:'확인',cls:'gold'}]);
+    }
+    else if(r === 't'){ saveBattle(false); openTitle(); }
+    else if(r === 's'){ saveBattle(false); openSelect(); }
+    else if(r === 'r') startChapter(S.ci);
+  };
+  $('#board').addEventListener('click', onBoardTap);
+  window.addEventListener('resize', layout);
+  document.addEventListener('visibilitychange', () => {
+    if(document.hidden && S && !S.over && !S.busy && S.phase==='player' && S.mode==='idle' && !$('#screen-battle').classList.contains('hidden')) saveBattle(false);
+  });
+  openTitle();
+}
+init();
+</script>
+</body>
+</html>
