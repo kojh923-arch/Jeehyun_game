@@ -321,6 +321,7 @@ const SPR = {}, ICO = {};
 const THEME_OF = ['burn','field','meadow','castle','swamp','abyss'];
 const CHARACTER_ART = __CHARACTER_ART__;
 const CHAPTER_ART = __CHAPTER_ART__;
+const BATTLE_ART = __BATTLE_ART__;
 function mkIcon(rows, pal){
   const cv = document.createElement('canvas'); cv.width = cv.height = 12; const g = cv.getContext('2d');
   rows.forEach((r,y) => [...r].forEach((c,x) => { if(pal[c]){ g.fillStyle = pal[c]; g.fillRect(x,y,1,1); } }));
@@ -446,18 +447,22 @@ function layout(){
 }
 function buildBoard(){
   const b = $('#board');
-  b.querySelectorAll('.tile,canvas').forEach(e => e.remove());
+  b.querySelectorAll('.tile,#field-art,#fxcv').forEach(e => e.remove());
   tileEls = [];
-  const bd = ART.makeBoard(S.map, THEME_OF[S.ci] || 'field');
-  bd.canvas.id = 'bgcv'; b.insertBefore(bd.canvas, $('#units'));
-  const fxc = document.createElement('canvas'); fxc.width = bd.W; fxc.height = bd.H; fxc.id = 'fxcv'; b.insertBefore(fxc, $('#units'));
-  const fctx = fxc.getContext('2d'); let fr = 0;
+  const screen = $('#screen-battle'), theme = THEME_OF[S.ci];
+  screen.dataset.theme = theme;
+  const art = document.createElement('img');
+  art.id = 'field-art'; art.alt = ''; art.draggable = false; art.src = BATTLE_ART[S.ci];
+  b.insertBefore(art, $('#units'));
+  const effects = ART.battleEffects(S.map, theme);
+  b.insertBefore(effects.canvas, $('#units'));
+  let frame = 0;
   clearInterval(G.fxTimer);
-  const tick = () => { if(!$('#screen-battle').classList.contains('hidden')) bd.animate(fctx, fr++); };
-  tick(); G.fxTimer = setInterval(tick, 180);
+  const tick = () => { if(!screen.classList.contains('hidden')) effects.draw(frame++); };
+  tick(); G.fxTimer = setInterval(tick, 125);
   for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
     const el = document.createElement('div');
-    el.className = 'tile'; el.dataset.base = 'tile';
+    el.className = 'tile'; el.dataset.base = 'tile'; el.dataset.terrain = S.map[y][x];
     b.insertBefore(el, $('#units'));
     tileEls.push(el);
   }
@@ -468,7 +473,7 @@ function buildBoard(){
 function createUnitEl(u){
   const el = document.createElement('div');
   el.innerHTML = '<div class="tok"></div><div class="hp"><i></i></div>';
-  el.firstChild.style.backgroundImage = `url(${SPR[u.key] || SPR.bandit})`;
+  el.firstChild.style.backgroundImage = `url(${CHARACTER_ART[u.key] || CHARACTER_ART.bandit})`;
   $('#units').appendChild(el);
   u.el = el; placeUnitEl(u);
 }
@@ -480,7 +485,7 @@ function placeUnitEl(u){
 function updateUnitEl(u){
   const el = u.el; if(!el) return;
   const keepFx = ['hit','pulse','spawn','dead'].filter(c => el.classList.contains(c));
-  el.className = 'unit ' + u.side + (u.boss?' boss':'') + (u.acted&&u.side==='p'?' done':'') + (S&&S.sel===u?' sel':'') + (keepFx.length?' '+keepFx.join(' '):'');
+  el.className = 'unit ' + u.side + (u.boss?' boss':'') + (u.side==='p' && u.key===S.hero?' protagonist':'') + (u.acted&&u.side==='p'?' done':'') + (S&&S.sel===u?' sel':'') + (keepFx.length?' '+keepFx.join(' '):'');
   const r = Math.max(0, u.hp/u.maxHp), bar = el.querySelector('.hp i');
   bar.style.width = (r*100)+'%'; bar.className = r<.3?'low':r<.6?'mid':'';
 }
