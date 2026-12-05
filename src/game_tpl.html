@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>지현전 - 잊혀진 깃발의 군주</title>
+<title>영웅전 - 잊혀진 깃발의 군주</title>
 <style>
 /*__CSS__*/
 </style>
@@ -12,12 +12,9 @@
 <div id="app">
   <div id="screen-title" class="screen">
     <div id="tscene">
-      <canvas id="tcv" width="130" height="290"></canvas>
-      <div id="tclouds"></div><div id="tfly"></div>
-      <canvas id="tflag" width="22" height="18"></canvas>
+      <img id="title-art" src="data:image/webp;base64,__TITLE_ART__" alt="">
       <button id="b-snd" class="sndbtn"></button>
-      <div id="theroes"></div>
-      <div id="tlogo"><h1>지현전</h1><div class="sub">잊혀진 깃발의 군주</div></div>
+      <div id="tlogo"><h1>영웅전</h1><div class="sub">잊혀진 깃발의 군주</div></div>
     </div>
     <div id="tmenu">
       <div class="menu">
@@ -54,7 +51,7 @@
       <div id="dnext">▼</div>
     </div>
   </div>
-  <div id="camp" class="hidden"><canvas id="ccv" width="130" height="290"></canvas><div id="cglow"></div><div id="crow"></div><div id="ctitle"></div></div>
+  <div id="camp" class="hidden"><canvas id="ccv" width="130" height="290"></canvas><img id="camp-art" src="data:image/webp;base64,__CAMP_ART__" alt=""><div id="cglow"></div><div id="crow"></div><div id="ctitle"></div></div>
   <div id="splash" class="hidden"></div>
   <div id="overlay" class="hidden"></div>
 </div>
@@ -94,6 +91,8 @@ const CHARS = {
 };
 CHARS.jooho = {name:'강주호', cls:'흑룡공', color:'#8a1c2c', join:99};
 const ORDER = ['jihyeon','youngbae','junha','minjun','seokhun','seongmyeon'];
+const HERO_CHOICES = ['jihyeon','junha','youngbae','minjun','seongmyeon','seokhun'];
+const DEFAULT_HERO = ORDER[0];
 
 const ENEMY_T = {
   bandit:{name:'도적',     tag:'賊', color:'#7a2f2f', hp:16,str:8, int:2,def:3,mov:4,rng:1,luk:3, atk:'phys'},
@@ -220,8 +219,8 @@ const CHAPTERS = [
   start:[[3,8],[4,8],[2,8],[5,8],[3,9],[4,9]],
   enemies:[['jooho',3,1],['guard',2,3],['guard',5,3],['archer',1,2],['archer',6,2],['cav',3,4],['cav',4,4]],
   intro:[
-    ['narr','여섯 명의 동료와 함께 흑룡공의 본성, 나락성에 도착했다. 성문 위에서 낯익은 목소리가 울렸다.'],
-    ['jooho','오랜만이군, 지현. 깃발 하나 주웠다고 영주 노릇이 되던가?'],
+    ['narr','일행은 흑룡공의 본성, 나락성에 도착했다. 성문 위에서 낯익은 목소리가 울렸다.'],
+    ['jooho','오랜만이군, {hero}. 깃발 하나 주웠다고 영주 노릇이 되던가?'],
     ['jihyeon','…강주호? 네가 왜 거기 있어!'],
     ['jooho','흑룡공이 곧 나다. 네 아버지의 깃발을 노린 것도, 영지를 불태운 것도 내 뜻이었지.'],
     ['youngbae','한때 같은 마당에서 자란 사이 아니오!'],
@@ -236,15 +235,92 @@ const CHAPTERS = [
     ['jooho','…그 깃발, 내가 먼저 들 수 있었다면.'],
     ['jihyeon','지금도 늦지 않았어. 같이 돌아가자, 주호.'],
     ['narr','흑룡공의 군세는 무너졌고, 나락성 위로 새벽빛이 번졌다.'],
-    ['narr','지현의 깃발은 이제 대륙 어디서나 보이게 되었다.']],
+    ['narr','{hero}의 깃발은 이제 대륙 어디서나 보이게 되었다.']],
   joins:null
  }
 ];
 
+const HERO_OPENINGS = {
+  youngbae:'청솔의 성문은 내게 맡기시오. 이 깃발 아래 마지막 사람까지 지키겠소.',
+  junha:'평소 같으면 발길 닿는 대로 떠났겠지. 오늘은 여기 남아 이 깃발을 지킬래.',
+  minjun:'지원군이 올 때까지 기다릴 수 없어. 내가 먼저 달려가 청솔의 깃발을 지키겠어.',
+  seongmyeon:'마을 사람들을 안전한 곳으로 보냈어. 이제 이 깃발을 세워 돌아올 길을 알려 줘야 해.',
+  seokhun:'청솔의 사람들은 아직 포기하지 않았소. 내가 가진 책략으로 이 깃발을 지키겠소.'
+};
+
+const JIHYEON_ARRIVALS = {
+  youngbae:'성문 쪽 사람들은 대피시켰소. 이제 청솔의 검 한 자루가 더 필요하겠지.',
+  junha:'숲길로 돌아왔소. 매복한 자들이 길을 막고 있더군. 이쪽은 내가 맡겠소!',
+  minjun:'보급 수레를 멈춰 세웠소. 저들이 다시 길을 열기 전에 함께 막읍시다.',
+  seongmyeon:'우물가에 갇혀 있던 사람들을 내보냈소. 남은 도적은 함께 막아야겠소.'
+};
+
+function routeCharacter(key, hero){
+  if(key === DEFAULT_HERO) return hero;
+  return key === hero ? DEFAULT_HERO : key;
+}
+function routeParty(hero, count){
+  return ORDER.slice(0,count).map(key => routeCharacter(key, hero));
+}
+function routeLines(lines, hero){
+  return lines.map(([who, line]) => [
+    routeCharacter(who, hero),
+    line.replaceAll('{hero}', CHARS[hero].name)
+  ]);
+}
+function chapterFor(index, hero){
+  const chapter = CHAPTERS[index];
+  const route = {...chapter, intro:routeLines(chapter.intro, hero), outro:routeLines(chapter.outro, hero)};
+  if(hero === DEFAULT_HERO) return route;
+  if(chapter.reinforce) route.reinforce = chapter.reinforce.map(ally => ({...ally, lines:routeLines(ally.lines, hero)}));
+
+  if(index === 0){
+    route.intro = [...route.intro.slice(0,2), [hero,HERO_OPENINGS[hero]]];
+    route.outro = route.outro.map(([who,line]) => [who,line.replace('아버지의 깃발','청솔의 깃발')]);
+  }
+  if(index === 1) route.intro[0][1] = `깃발을 노린 자들을 뒤쫓아 평야로 나선 ${CHARS[hero].name} 일행.`;
+  if(index === 3){
+    route.outro = route.outro.map(([who,line]) => [who,line.replace('아버지의 깃발','청솔의 깃발')]);
+    if(hero !== 'seokhun'){
+      route.defect = {...chapter.defect, lines:routeLines(chapter.defect.lines,hero).map(([who,line]) => [who,line.replace('지현 공',CHARS[hero].name+' 공')])};
+    }
+  }
+  if(index === 5) route.intro[3][1] = '흑룡공이 곧 나다. 청솔의 깃발을 노린 것도, 영지를 불태운 것도 내 뜻이었지.';
+  if(chapter.joins !== hero) return route;
+
+  route.joins = DEFAULT_HERO;
+  route.outro = [
+    [hero,'청솔의 깃발 아래 함께 싸워 주겠소?'],
+    [DEFAULT_HERO,'그러지. 그 깃발을 지킬 사람이 한 명 더 있어도 좋겠지.']
+  ];
+  if(index === 4) route.outro.unshift([hero,'약초와 깨끗한 물이 도착했소. 이제 마을 사람들은 안전해.']);
+  if(chapter.reinforce){
+    route.reinforce = chapter.reinforce.map(ally => ({
+      ...ally, key:DEFAULT_HERO,
+      lines:[[DEFAULT_HERO,JIHYEON_ARRIVALS[hero]],[hero,'좋소. 함께 길을 엽시다!']]
+    }));
+  }
+  if(chapter.defect){
+    route.enemies = chapter.enemies.map(([key,x,y]) => [key === '@seokhun' ? '@jihyeon' : key,x,y]);
+    route.intro = [
+      ['narr','북쪽 산성. 도적단은 청솔 출신 검객 지현을 성 안에 붙들어 두고 있었다.'],
+      [hero,'저 안의 지현을 설득할 수 있소. 먼저 길을 엽시다.']
+    ];
+    route.defect = {...chapter.defect, lines:[
+      [DEFAULT_HERO,'사람들을 풀어 준다는 말에 검을 들었소. 이제 그 약속이 거짓이라는 걸 알겠소.'],
+      [hero,'그럼 우리 쪽으로 오시오. 함께 나갈 길을 열지.'],
+      [DEFAULT_HERO,'좋소. 이제 내 검으로 청솔의 빚을 갚겠소.']
+    ]};
+    route.outro.unshift([DEFAULT_HERO,'도적단에 명령을 내린 자는 흑룡공이오. 다음 길목엔 독기 가득한 늪이 있소.']);
+  }
+  return route;
+}
+
 /* ========================= 도트 스프라이트 / 아이콘 ========================= */
 const SPR = {}, ICO = {};
 const THEME_OF = ['burn','field','meadow','castle','swamp','abyss'];
-const PORT = {minjun:[15,7]};
+const CHARACTER_ART = __CHARACTER_ART__;
+const CHAPTER_ART = __CHAPTER_ART__;
 function mkIcon(rows, pal){
   const cv = document.createElement('canvas'); cv.width = cv.height = 12; const g = cv.getContext('2d');
   rows.forEach((r,y) => [...r].forEach((c,x) => { if(pal[c]){ g.fillStyle = pal[c]; g.fillRect(x,y,1,1); } }));
@@ -257,12 +333,6 @@ function initSprites(){
   ICO.disk = mkIcon(['aaaaaaaaaa..','abbcccbbbaa.','abbcccbbbbaa','abbcccbbbbba','abbbbbbbbbba','abdddddddbba','abdddddddbba','abdddddddbba','abdddddddbba','abdddddddbba','aaaaaaaaaaaa','............'],{a:'#101830',b:'#4a78d8',c:'#cfd8ea',d:'#ece8dc'});
 }
 function ico(n){ return `<span class="ico" style="background-image:url(${ICO[n] || SPR[n]})"></span>`; }
-function setPortrait(pt, who){
-  const [cx,cy] = PORT[who] || [16,8.5], k = 4;
-  pt.style.backgroundImage = `url(${SPR[who]})`;
-  pt.style.backgroundSize = (32*k)+'px '+(32*k)+'px';
-  pt.style.backgroundPosition = Math.round(35 - cx*k)+'px '+Math.round(35 - cy*k)+'px';
-}
 
 /* ========================= 유틸 ========================= */
 const $ = s => document.querySelector(s);
@@ -305,6 +375,9 @@ function curSlot(create){
   if(!db.slots[db.cur] && create) db.slots[db.cur] = {unlocked:0, battle:null, cleared:false, savedAt:Date.now()};
   return db.slots[db.cur];
 }
+function slotHero(slot){
+  return HERO_CHOICES.includes(slot?.hero) ? slot.hero : DEFAULT_HERO;
+}
 function loadProgress(){ const sl = curSlot(false); G.unlocked = sl ? sl.unlocked : 0; }
 function saveProgress(n, cleared){
   const sl = curSlot(true);
@@ -327,16 +400,16 @@ function saveBattle(manual){
   return ok;
 }
 function resumeBattle(b){
-  const ch = CHAPTERS[b.ci];
-  if(!ch){ startChapter(0); return; }
+  if(!CHAPTERS[b.ci]){ startChapter(0); return; }
+  const hero = slotHero(curSlot(false)), ch = chapterFor(b.ci, hero);
   showScreen('battle');
-  S = {ci:b.ci, ch, map:ch.map.map(r => r.split('')), units:b.units, turn:b.turn, phase:'player', mode:'idle', sel:null, focus:null,
+  S = {ci:b.ci, hero, ch, map:ch.map.map(r => r.split('')), units:b.units, turn:b.turn, phase:'player', mode:'idle', sel:null, focus:null,
        hl:new Map(), busy:false, over:false, nextId:b.nextId || 100, done:b.done || {}, preview:null, defectPending:null};
   S.units.forEach(u => { u.el = null; });
-  buildBoard(); updateAll(); checkAutoEnd();
+  buildBoard(); updateAll(); checkAutoEnd(); SND.bgm(b.ci === CHAPTERS.length-1 ? 'boss' : 'battle');
 }
 function fmtDate(t){ try{ return new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
-function showScreen(id){ for(const s of ['title','select','battle']) $('#screen-'+s).classList.toggle('hidden', s !== id); if(id==='title') layoutTitle(); }
+function showScreen(id){ for(const s of ['title','select','battle']) $('#screen-'+s).classList.toggle('hidden', s !== id); }
 
 /* ========================= 유닛 생성 ========================= */
 function makePlayer(key, lv, x, y, side){
@@ -521,13 +594,13 @@ function renderInfo(){
   if(S.preview){ el.innerHTML = S.preview; return; }
   const u = S.focus && S.focus.alive ? S.focus : null;
   if(!u){
-    el.innerHTML = `<div class="nm">${S.ch.place} <small>목표: 적 전멸 · 지현 생존</small></div>
+    el.innerHTML = `<div class="nm">${S.ch.place} <small>목표: 적 전멸 · ${CHARS[S.hero].name} 생존</small></div>
       <div class="st"><span>아군 <b>${S.units.filter(a=>a.alive&&a.side==='p').length}</b></span><span>적군 <b>${S.units.filter(a=>a.alive&&a.side==='e').length}</b></span></div>
       <div class="skl">아군 유닛을 눌러 이동하고, 행동을 고르세요. 적을 누르면 정보를 볼 수 있어요.</div>`;
     return;
   }
   const tile = TERRAIN[S.map[u.y][u.x]];
-  el.innerHTML = `<div class="nm">${u.name} <small>${u.cls?u.cls+' · ':''}Lv.${u.lv} · ${tile.name}${tile.def?' (방어+'+tile.def+')':''}</small></div>
+  el.innerHTML = `<div class="nm">${u.name} <small>${u.key===S.hero && u.side==='p'?'주인공 · ':''}${u.cls?u.cls+' · ':''}Lv.${u.lv} · ${tile.name}${tile.def?' (방어+'+tile.def+')':''}</small></div>
     <div class="bar"><i style="width:${u.hp/u.maxHp*100}%"></i></div>
     <div class="st"><span>HP <b>${u.hp}/${u.maxHp}</b></span>${statLine(u)}</div>
     ${u.skill ? `<div class="skl">스킬 ${u.skill.name} ×${u.skill.uses} — ${u.skill.desc}</div>` : ''}`;
@@ -684,8 +757,8 @@ function resetInput(){
 }
 function checkEnd(){
   if(S.over) return true;
-  const lord = S.units.find(u => u.key==='jihyeon' && u.side==='p');
-  if(!lord || !lord.alive){ S.over = true; setTimeout(defeat, 350); return true; }
+  const hero = S.units.find(u => u.key===S.hero && u.side==='p');
+  if(!hero || !hero.alive){ S.over = true; setTimeout(defeat, 350); return true; }
   if(!S.units.some(u => u.alive && u.side==='e')){ S.over = true; setTimeout(victory, 350); return true; }
   return false;
 }
@@ -877,7 +950,7 @@ async function enemyAct(e){
       const d = Math.abs(p.x-x) + Math.abs(p.y-y);
       if(d<1 || d>e.rng) continue;
       const est = expectDmg(e,p,e.atk,e.atk==='magic'?.9:1).avg;
-      let s = est + (est>=p.hp?100:0) + (p.key==='jihyeon'?25:0) + (1-p.hp/p.maxHp)*20 + TERRAIN[S.map[y][x]].def*2 - reach.get(k)*0.1;
+      let s = est + (est>=p.hp?100:0) + (p.key===S.hero?25:0) + (1-p.hp/p.maxHp)*20 + TERRAIN[S.map[y][x]].def*2 - reach.get(k)*0.1;
       if(e.rng>1) s += d*3;
       if(!best || s>best.s) best = {s,x,y,p};
     }
@@ -908,12 +981,12 @@ async function victory(){
   await dialog(ch.outro);
   if(ch.joins){ SND.jingle('join');
     const c = CHARS[ch.joins];
-    await overlay(`<div class="big"><span class="spr" style="display:inline-block;width:128px;height:128px;background-image:url(${SPR[ch.joins]})"></span></div><h3>${c.name} 합류!</h3><p>${c.cls} · 스킬 『${c.skill.name}』</p><p style="font-size:12px;color:#b7a583">${c.skill.desc}</p>`, [{id:'ok',label:'환영한다',cls:'gold'}]);
+    await overlay(`<div class="big"><img class="join-art" src="${CHARACTER_ART[ch.joins]}" alt=""></div><h3>${c.name} 합류!</h3><p>${c.cls} · 스킬 『${c.skill.name}』</p><p style="font-size:12px;color:#b7a583">${c.skill.desc}</p>`, [{id:'ok',label:'환영한다',cls:'gold'}]);
   }
   saveProgress(S.ci+1, last);
   if(!last) await camp(S.ci);
   if(last){ SND.bgm('title');
-    await overlay(`<div class="big">${ico('flag')}</div><h3>지현전 · 완</h3><p>나락의 끝에서 깃발은 다시 일어섰다.<br>여섯 사람의 이야기는 여기서 마무리돼요.</p><p style="color:#b7a583">플레이해 주셔서 고마워요!</p>`, [{id:'t',label:'타이틀로',cls:'gold'},{id:'s',label:'장 선택'}]).then(r => r==='s' ? openSelect() : openTitle());
+    await overlay(`<div class="big">${ico('flag')}</div><h3>영웅전 · 완</h3><p>나락의 끝에서 ${CHARS[S.hero].name}의 깃발이 다시 일어섰다.<br>여섯 사람의 이야기는 여기서 마무리돼요.</p><p style="color:#b7a583">플레이해 주셔서 고마워요!</p>`, [{id:'t',label:'타이틀로',cls:'gold'},{id:'s',label:'장 선택'}]).then(r => r==='s' ? openSelect() : openTitle());
   } else {
     const r = await overlay(`<h3>다음 장으로</h3><p>제${S.ci+2}장 「${CHAPTERS[S.ci+1].title}」</p>`, [{id:'n',label:'출발!',cls:'gold'},{id:'s',label:'장 선택'},{id:'t',label:'타이틀'}]);
     if(r==='n') startChapter(S.ci+1); else if(r==='s') openSelect(); else openTitle();
@@ -921,7 +994,7 @@ async function victory(){
 }
 async function defeat(){
   S.busy = true; updateAll(); SND.jingle('defeat');
-  const r = await overlay(`<div class="big">${ico('skull')}</div><h3>패배…</h3><p>지현이 쓰러졌다.<br>깃발은 아직 꺾이지 않았다. 다시 일어서자!</p>`, [{id:'r',label:'다시 도전',cls:'gold'},{id:'s',label:'장 선택'},{id:'t',label:'타이틀'}]);
+  const r = await overlay(`<div class="big">${ico('skull')}</div><h3>패배…</h3><p>주인공 ${CHARS[S.hero].name}의 깃발이 쓰러졌다.<br>다시 일어서자!</p>`, [{id:'r',label:'다시 도전',cls:'gold'},{id:'s',label:'장 선택'},{id:'t',label:'타이틀'}]);
   if(r==='r') startChapter(S.ci); else if(r==='s') openSelect(); else openTitle();
 }
 
@@ -934,7 +1007,9 @@ function dialog(lines){
       const [who,text] = lines[i], c = CHARS[who];
       d.classList.toggle('narr', !c);
       const pt = $('#dportrait');
-      pt.style.visibility = c ? 'visible' : 'hidden'; pt.style.backgroundColor = c ? shade(c.color) : 'transparent'; if(c) setPortrait(pt, who); else pt.style.backgroundImage = 'none';
+      pt.style.visibility = c ? 'visible' : 'hidden';
+      pt.style.backgroundColor = c ? shade(c.color) : 'transparent';
+      pt.style.backgroundImage = c ? `url(${CHARACTER_ART[who]})` : 'none';
       $('#dname').textContent = c ? c.name : ''; if(G.onLine) G.onLine(c ? who : null);
       full = text; $('#dtext').textContent = ''; let n = 0; typing = true; clearInterval(timer);
       timer = setInterval(() => { n++; if(c && n%3===1) SND.sfx('blip'); $('#dtext').textContent = full.slice(0,n); if(n >= full.length){ clearInterval(timer); typing = false; } }, 24);
@@ -957,23 +1032,27 @@ function overlay(html, buttons){
     o.onclick = e => { const b = e.target.closest('button'); if(!b) return; o.classList.add('hidden'); o.onclick = null; res(b.dataset.id); };
   });
 }
-async function splash(no, title){
-  const s = $('#splash'); s.innerHTML = `<div class="no">${no}</div><div class="tt">${title}</div>`; s.classList.remove('hidden');
+async function splash(index, title, hero){
+  const s = $('#splash');
+  const art = hero === DEFAULT_HERO ? `<img class="chapter-art" src="${CHAPTER_ART[index]}" alt="">` : '';
+  s.innerHTML = `${art}<div class="no">제 ${index+1} 장</div><div class="tt">${title}</div>`;
+  s.classList.remove('hidden');
   await sleep(1700); s.classList.add('hidden');
 }
 
 /* ========================= 챕터 시작 / 화면 ========================= */
 async function startChapter(i){
-  const ch = CHAPTERS[i];
-  curSlot(true);
+  const hero = slotHero(curSlot(true)), ch = chapterFor(i, hero);
   showScreen('battle');
-  S = {ci:i, ch, map:ch.map.map(r => r.split('')), units:[], turn:1, phase:'player', mode:'idle', sel:null, focus:null,
+  S = {ci:i, hero, ch, map:ch.map.map(r => r.split('')), units:[], turn:1, phase:'player', mode:'idle', sel:null, focus:null,
        hl:new Map(), busy:true, over:false, nextId:1, done:{}, preview:null, defectPending:null};
-  const party = ORDER.filter(k => CHARS[k].join < i+1 && CHARS[k].join <= i);
-  party.forEach((k,idx) => { const p = ch.start[idx] || ch.start[0]; S.units.push(makePlayer(k, i+1, p[0], p[1])); });
+  routeParty(hero, i+1).forEach((key, idx) => {
+    const [x,y] = ch.start[idx];
+    S.units.push(makePlayer(key, i+1, x, y));
+  });
   ch.enemies.forEach(([t,x,y]) => S.units.push(makeEnemy(t,x,y,i)));
   buildBoard(); updateAll(); SND.bgm(i === CHAPTERS.length-1 ? 'boss' : 'battle');
-  await splash(`제 ${i+1} 장`, ch.title);
+  await splash(i, ch.title, hero);
   await dialog(ch.intro);
   startPlayerPhase();
 }
@@ -990,29 +1069,46 @@ function slotLabel(sl){
   if(sl.cleared) return '전 장 클리어';
   return `제${sl.unlocked+1}장 시작 전`;
 }
-function openSlots(mode){
+function openHeroPicker(){
+  showScreen('select');
+  const el = $('#screen-select');
+  el.innerHTML = `<h2 class="serif">주인공 선택</h2><div class="hero-grid">${HERO_CHOICES.map(key => {
+    const hero = CHARS[key];
+    return `<button class="hero-card" type="button" data-hero="${key}" style="--hero-color:${hero.color}">
+      <img src="${CHARACTER_ART[key]}" alt="">
+      <strong>${hero.name}</strong><span>${hero.cls} · ${hero.skill.name}</span>
+    </button>`;
+  }).join('')}</div><button class="btn" id="sel-back">← 타이틀</button>`;
+  el.onclick = e => {
+    if(e.target.id === 'sel-back'){ openTitle(); return; }
+    const button = e.target.closest('button[data-hero]');
+    if(button) openSlots('new', button.dataset.hero);
+  };
+}
+function openSlots(mode, hero){
   const db = ensureDB(); showScreen('select');
   const el = $('#screen-select');
-  el.innerHTML = `<h2 class="serif">${mode==='new' ? '새 게임 · 슬롯 선택' : '이어하기 · 불러오기'}</h2>` +
-    db.slots.slice(0,3).map((sl,i) => `<div class="slot ${sl?'':'empty'}" data-i="${i}"><div><div class="tt">슬롯 ${i+1}${sl && db.cur===i ? ' · 마지막 플레이' : ''}</div><div class="ss">${slotLabel(sl)}</div><div class="ss">${sl ? '해금 제'+(sl.unlocked+1)+'장까지 · '+fmtDate(sl.savedAt) : ''}</div></div>${sl ? `<button class="del" data-del="${i}">삭제</button>` : ''}</div>`).join('') +
-    `<div class="ss" style="margin:4px 2px">${G.storageOK ? '저장은 이 기기(브라우저)에만 남고, 다른 기기와는 공유되지 않아요.' : '이 환경에서는 저장이 막혀 있어요.'}</div><button class="btn" id="sel-back">← 타이틀</button>`;
+  const isNew = mode === 'new';
+  el.innerHTML = `<h2 class="serif">${isNew ? CHARS[hero].name+' · 슬롯 선택' : '이어하기 · 불러오기'}</h2>` +
+    db.slots.slice(0,3).map((sl,i) => `<div class="slot ${sl?'':'empty'}" data-i="${i}"><button type="button" class="slot-main"${!isNew&&!sl?' disabled':''}><span class="tt">슬롯 ${i+1}${sl && db.cur===i ? ' · 마지막 플레이' : ''}</span><span class="ss">${sl ? CHARS[slotHero(sl)].name+' · ' : ''}${slotLabel(sl)}</span>${sl ? `<span class="ss">해금 제${sl.unlocked+1}장까지 · ${fmtDate(sl.savedAt)}</span>` : ''}</button>${sl ? `<button class="del" data-del="${i}">삭제</button>` : ''}</div>`).join('') +
+    `<div class="ss" style="margin:4px 2px">${G.storageOK ? '저장은 이 기기(브라우저)에만 남고, 다른 기기와는 공유되지 않아요.' : '이 환경에서는 저장이 막혀 있어요.'}</div><button class="btn" id="sel-back">← ${isNew?'주인공 선택':'타이틀'}</button>`;
   el.onclick = async e => {
-    if(e.target.id === 'sel-back'){ openTitle(); return; }
+    if(e.target.id === 'sel-back'){ if(isNew) openHeroPicker(); else openTitle(); return; }
     const d = e.target.closest('[data-del]');
     if(d){
       const i = +d.dataset.del;
       const r = await overlay(`<p>슬롯 ${i+1}의 기록을 삭제할까요?<br>되돌릴 수 없어요.</p>`, [{id:'y',label:'삭제',cls:'gold'},{id:'n',label:'취소'}]);
-      if(r === 'y'){ db.slots[i] = null; commit(); openSlots(mode); }
+      if(r === 'y'){ db.slots[i] = null; commit(); openSlots(mode, hero); }
       return;
     }
     const c = e.target.closest('.slot'); if(!c) return;
     const i = +c.dataset.i, sl = db.slots[i];
-    if(mode === 'new'){
+    if(isNew){
       if(sl){
         const r = await overlay(`<p>슬롯 ${i+1}에 이미 기록이 있어요.<br><b>덮어쓰고 새로 시작</b>할까요?</p>`, [{id:'y',label:'덮어쓰기',cls:'gold'},{id:'n',label:'취소'}]);
         if(r !== 'y') return;
       }
-      db.slots[i] = {unlocked:0, battle:null, cleared:false, savedAt:Date.now()}; db.cur = i; commit(); loadProgress(); startChapter(0);
+      db.slots[i] = {hero, unlocked:0, battle:null, cleared:false, savedAt:Date.now()}; db.cur = i; commit(); loadProgress(); startChapter(0);
     } else {
       if(!sl) return;
       db.cur = i; commit(); loadProgress();
@@ -1024,7 +1120,8 @@ function openSlots(mode){
 function openSelect(){
   ensureDB(); loadProgress(); showScreen('select');
   const sl = curSlot(false), el = $('#screen-select');
-  el.innerHTML = `<h2 class="serif">장 선택 <small style="font-size:13px;color:#a89677">슬롯 ${G.db.cur+1}</small></h2>` + CHAPTERS.map((c,i) => `<button class="chrow ${i>G.unlocked?'lock':''}" data-i="${i}"><span class="no">${i+1}</span><span><div class="tt">${c.title}</div><div class="ss">${c.place}${i>G.unlocked?' · 잠김':''}</div></span></button>`).join('') + '<button class="btn" id="sel-back" style="margin-top:8px">← 타이틀</button>';
+  if(!sl){ openSlots('load'); return; }
+  el.innerHTML = `<h2 class="serif">장 선택 <small style="font-size:13px;color:#a89677">슬롯 ${G.db.cur+1} · ${CHARS[slotHero(sl)].name}</small></h2>` + CHAPTERS.map((c,i) => `<button class="chrow ${i>G.unlocked?'lock':''}" data-i="${i}"><span class="no">${i+1}</span><span><div class="tt">${c.title}</div><div class="ss">${c.place}${i>G.unlocked?' · 잠김':''}</div></span></button>`).join('') + '<button class="btn" id="sel-back" style="margin-top:8px">← 타이틀</button>';
   el.onclick = async e => {
     const b = e.target.closest('button'); if(!b) return;
     if(b.id === 'sel-back'){ openTitle(); return; }
@@ -1043,7 +1140,7 @@ async function showHelp(){
   <p>③ 모든 아군이 행동하면 자동으로 턴이 넘어가요.</p>
   <p>숲은 방어 +2, 이동 비용 2 · 독 늪은 턴마다 피해 · 바위/물은 통과 불가</p>
   <p><b>운</b>이 높으면 치명타·회피 확률이 올라가요.</p>
-  <p><b>지현</b>이 쓰러지면 패배!</p></div>`, [{id:'ok',label:'알겠어요',cls:'gold'}]);
+  <p>새 게임에서 선택한 <b>주인공</b>이 쓰러지면 패배!</p></div>`, [{id:'ok',label:'알겠어요',cls:'gold'}]);
 }
 
 
@@ -1085,14 +1182,36 @@ const CAMP = [
   ['youngbae','이건… 늪 냄새가 나는데.'],
   ['seongmyeon','늪 근처에서 캔 거라서요!'],
   ['minjun','마, 마실게요… 윽.'],
-  ['seokhun','한 가지 마음에 걸리는 게 있소. 흑룡공이 지현 공의 깃발을 말할 때, 아주 오래 알던 사람처럼 말했소.'],
+  ['seokhun','한 가지 마음에 걸리는 게 있소. 흑룡공이 {hero} 공의 깃발을 말할 때, 아주 오래 알던 사람처럼 말했소.'],
   ['jihyeon','…오래 알던 사람처럼?'],
   ['seokhun','내일이면 알게 되겠지. 오늘은 푹 쉬시오.']]
 ];
 async function camp(ci){
-  const lines = CAMP[ci]; if(!lines || !G.campSc) return;
-  const el = $('#camp'), party = ORDER.filter(k => CHARS[k].join <= ci+1);
+  if(!CAMP[ci] || !G.campSc) return;
+  const hero = S.hero, el = $('#camp'), party = routeParty(hero, ci+2);
+  let lines = routeLines(CAMP[ci],hero);
+  if(hero !== DEFAULT_HERO && CHAPTERS[ci].joins === hero && ci < 4){
+    lines = [
+      ['narr','전투가 끝난 밤, 새 동료가 모닥불 곁에 앉았다.'],
+      [DEFAULT_HERO,'불타던 날에는 이 깃발이 여기까지 올 줄 몰랐소.'],
+      [hero,'앞으로도 쉬운 길은 없겠지. 그래도 이제 함께 가는 사람이 한 명 더 늘었소.']
+    ];
+  } else if(hero !== DEFAULT_HERO && ci === 0){
+    lines[1][1] = '청솔의 깃발을 들었으니 피신한 이들도 다시 길을 찾을 수 있을 거요.';
+  } else if(hero === 'seongmyeon' && ci === 4){
+    lines[1][0] = hero;
+    lines[3][0] = hero;
+  }
   $('#ctitle').textContent = `야영 · 제${ci+1}장 이후`;
+  el.classList.toggle('illustrated', ci === 4);
+  if(ci === 4){
+    el.classList.remove('hidden');
+    SND.bgm('camp');
+    await dialog(lines);
+    el.classList.add('hidden');
+    SND.bgm(null);
+    return;
+  }
   const half = Math.ceil(party.length/2), mk = k => `<div class="spr bob" data-k="${k}" style="width:64px;height:64px;background-image:url(${SPR[k]});animation-delay:${-Math.random().toFixed(2)}s"></div>`;
   $('#crow').innerHTML = party.slice(0,half).map(mk).join('') + '<canvas id="cfire" width="14" height="18"></canvas>' + party.slice(half).map(mk).join('');
   el.classList.remove('hidden'); layoutCamp();
@@ -1105,7 +1224,7 @@ async function camp(ci){
   G.onLine = null; clearInterval(ft); el.classList.add('hidden'); SND.bgm(null);
 }
 function layoutCamp(){
-  const el = $('#camp'); if(!G.campSc || el.classList.contains('hidden')) return;
+  const el = $('#camp'); if(!G.campSc || el.classList.contains('hidden') || el.classList.contains('illustrated')) return;
   const cw = el.clientWidth, ch = el.clientHeight, s = Math.max(cw/130, ch/290), offY = ch - 290*s, footY = offY + G.campSc.groundY*s + 26;
   const row = $('#crow'); row.style.top = (footY - 64) + 'px';
   const n = row.querySelectorAll('.spr').length, w = n*64 - (n)*16 + 54, fit = Math.min(1, (cw-8)/w);
@@ -1114,49 +1233,17 @@ function layoutCamp(){
 }
 function setSndLabels(){ const t = SND.isMuted() ? '소리 끔' : '소리 켬'; $('#b-snd').textContent = t; $('#h-snd').textContent = t; }
 
-/* ========================= 타이틀 화면 ========================= */
-function buildTitle(){
-  const sc = ART.makeTitleScene(130, 290); G.tsc = sc;
-  $('#tcv').getContext('2d').drawImage(sc.canvas, 0, 0);
-  const d = sc.canvas.getContext('2d').getImageData(1, 289, 1, 1).data;
-  const order = ['seongmyeon','youngbae','junha','jihyeon','minjun','seokhun'];
-  $('#theroes').innerHTML = order.map((k,i) => { const z = k==='jihyeon' ? 96 : 64;
-    return `<div class="spr bob" style="width:${z}px;height:${z}px;background-image:url(${SPR[k]});animation-delay:${-(i*0.37).toFixed(2)}s;z-index:${k==='jihyeon'?5:1}"></div>`; }).join('');
-  const cl = $('#tclouds'); cl.innerHTML = '';
-  [[56,14,70,-10],[72,25,100,-45],[48,33,84,-60]].forEach(([w,top,dur,delay]) => {
-    const c = ART.makeCloud(w); c.className = 'cloud'; c.style.width = (c.width*3)+'px'; c.style.top = top+'%';
-    c.style.animationDuration = dur+'s'; c.style.animationDelay = delay+'s'; cl.appendChild(c);
-  });
-  const ff = $('#tfly'); ff.innerHTML = '';
-  for(let i=0;i<9;i++){ const f = document.createElement('i'); f.className = 'fly'; f.style.left = (8+ART.hash(i,1,5)*84)+'%'; f.dataset.r = ART.hash(i,2,5);
-    f.style.animationDelay = (-ART.hash(i,3,5)*5)+'s'; f.style.animationDuration = (4+ART.hash(i,4,5)*3)+'s'; ff.appendChild(f); }
-  G.campSc = ART.makeCampScene(130, 290); $('#ccv').getContext('2d').drawImage(G.campSc.canvas, 0, 0); G.campFire = ART.makeFire();
-  const ban = ART.makeBanner(); G.banner = ban; let bf = 0;
-  const bctx = $('#tflag').getContext('2d');
-  const drawB = () => { bctx.clearRect(0,0,ban.FW,ban.FH); bctx.drawImage(ban.canvas, bf*ban.FW, 0, ban.FW, ban.FH, 0, 0, ban.FW, ban.FH); bf = (bf+1)%4; };
-  drawB(); clearInterval(G.bannerTimer); G.bannerTimer = setInterval(() => { if(!$('#screen-title').classList.contains('hidden')) drawB(); }, 220);
-}
-function layoutTitle(){
-  const scene = $('#tscene'); if(!scene || !G.tsc) return;
-  const menu = $('#tmenu');
-  const cw = scene.clientWidth, ch = scene.clientHeight; if(!cw || !ch) return;
-  const s = Math.max(cw/130, ch/290), offY = ch - 290*s, offX = (cw - 130*s)/2;
-  const footY = offY + G.tsc.groundY*s;
-  const fit = Math.min(1, (cw - 6)/346);
-  const h = $('#theroes'); h.style.top = (footY - 96 + 8)+'px'; h.style.transform = `translateX(-50%) scale(${fit})`;
-  const fl = $('#tflag'); const k = 4; fl.style.width = (22*k)+'px'; fl.style.height = (18*k)+'px';
-  fl.style.left = Math.max(4, cw*0.04)+'px'; fl.style.top = (footY - 18*k + 6)+'px';
-  $('#tfly').querySelectorAll('.fly').forEach(f => { f.style.top = (footY - 30 + (f.dataset.r - .5)*60)+'px'; });
-}
-
 /* ========================= 초기화 ========================= */
 function init(){
-  initSprites(); loadProgress(); buildTitle();
+  initSprites(); loadProgress();
+  G.campSc = ART.makeCampScene(130, 290);
+  $('#ccv').getContext('2d').drawImage(G.campSc.canvas, 0, 0);
+  G.campFire = ART.makeFire();
   setSndLabels();
   const tg = () => { SND.toggle(); setSndLabels(); };
   $('#b-snd').onclick = tg; $('#h-snd').onclick = tg;
   document.addEventListener('click', e => { if(e.target.closest('.btn') && !e.target.closest('#b-snd,#h-snd')) SND.sfx('tap'); });
-  $('#b-new').onclick = () => openSlots('new');
+  $('#b-new').onclick = openHeroPicker;
   $('#b-cont').onclick = () => openSlots('load');
   $('#b-select').onclick = openSelect;
   $('#b-help').onclick = showHelp;
@@ -1174,7 +1261,7 @@ function init(){
     else if(r === 'r') startChapter(S.ci);
   };
   $('#board').addEventListener('click', onBoardTap);
-  window.addEventListener('resize', () => { layout(); layoutTitle(); layoutCamp(); });
+  window.addEventListener('resize', () => { layout(); layoutCamp(); });
   document.addEventListener('visibilitychange', () => {
     if(document.hidden && S && !S.over && !S.busy && S.phase==='player' && S.mode==='idle' && !$('#screen-battle').classList.contains('hidden')) saveBattle(false);
   });

@@ -21,21 +21,11 @@ button{font-family:inherit;cursor:pointer;border:0;color:#efe6d6}
 /* title */
 #screen-title{background:#1a1024;overflow:hidden}
 #tscene{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;background:#241236}
-#tcv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;image-rendering:pixelated}
-.cloud{position:absolute;left:0;image-rendering:pixelated;animation:drift linear infinite;opacity:.9}
-@keyframes drift{from{transform:translateX(-160px)}to{transform:translateX(520px)}}
-.fly{position:absolute;width:3px;height:3px;background:#ffe27a;box-shadow:0 0 6px 2px #ffd24a88;animation:fly 5s steps(10) infinite}
-@keyframes fly{0%,100%{transform:translate(0,0);opacity:0}15%,85%{opacity:1}25%{transform:translate(6px,-6px)}50%{transform:translate(-3px,-12px);opacity:.3}75%{transform:translate(8px,-6px)}}
+#title-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:46% 60%}
 #tlogo{position:absolute;left:0;right:0;top:6%;text-align:center;pointer-events:none}
 #tlogo h1{margin:0;font-family:G11B,G14,sans-serif;font-weight:400;font-size:66px;line-height:1.1;letter-spacing:6px;color:#ffd76a;
  text-shadow:-3px 0 var(--ink),3px 0 var(--ink),0 -3px var(--ink),0 3px var(--ink),-3px -3px 0 var(--ink),3px -3px 0 var(--ink),-3px 3px 0 var(--ink),3px 6px 0 #7a2f1a,0 6px 0 #7a2f1a,-3px 6px 0 var(--ink),0 9px 0 var(--ink),3px 9px 0 var(--ink)}
 #tlogo .sub{margin-top:12px;font-size:14px;letter-spacing:4px;color:#ffe9c0;text-shadow:0 2px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 -2px 0 #000}
-#theroes{position:absolute;left:50%;display:flex;align-items:flex-end;transform-origin:50% 100%}
-#theroes .spr{flex:none;margin-left:-14px;filter:drop-shadow(0 3px 0 #0006)}
-#theroes .spr:first-child{margin-left:0}
-#theroes .bob{animation:bob 1.2s steps(1) infinite}
-@keyframes bob{0%{transform:translateY(0)}50%{transform:translateY(-2px)}}
-#tflag{position:absolute;image-rendering:pixelated}
 #tmenu{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:56px 0 calc(34px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#06100acc 45%,#040a06f2)}
 #tmenu .menu{display:flex;flex-direction:column;gap:10px;width:68%;max-width:270px}
 #save-note{font-size:11px;color:#c9b8e0;text-align:center;padding:0 12px;line-height:1.5}
@@ -44,6 +34,12 @@ button{font-family:inherit;cursor:pointer;border:0;color:#efe6d6}
 /* chapter select */
 #screen-select{padding:18px;gap:10px;overflow-y:auto;background:#17120e}
 #screen-select h2{margin:4px 0 8px;font-size:22px;color:var(--gold);font-family:G11B,G14,sans-serif;font-weight:400;text-shadow:0 3px 0 #000}
+.hero-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hero-card{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:10px 4px 12px;background:#221810;background:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--hero-color) 27%,#211810),#221810 74%);border:1px solid #685134;border-top:2px solid var(--hero-color);text-align:center}
+.hero-card:is(:hover,:focus-visible){outline:2px solid var(--gold);outline-offset:-2px}
+.hero-card img{width:108px;height:clamp(70px,14dvh,112px);max-width:100%;object-fit:contain;filter:drop-shadow(0 4px 2px #0008)}
+.hero-card strong{color:var(--gold);font-size:17px;font-weight:400}
+.hero-card span{color:#dfcdb5;font-size:11px}
 .chrow{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:12px 14px;background:var(--panel);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px #5a4630,0 3px 0 #000;border-radius:0}
 .chrow:active{transform:translateY(2px)}
 .chrow .no{font-size:24px;color:#e0b04e;width:38px;font-family:G11B,G14,sans-serif}
@@ -115,11 +111,13 @@ button{font-family:inherit;cursor:pointer;border:0;color:#efe6d6}
 .slot{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:14px;background:var(--panel);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px #5a4630,0 3px 0 #000;text-align:left;border-radius:0}
 .slot.empty{opacity:.6}
 .slot .tt{font-size:16px;color:var(--gold)}.slot .ss{font-size:12px;color:#c4b390;margin-top:2px}
+.slot-main{flex:1;min-width:0;padding:0;background:none;text-align:left}
+.slot-main span{display:block}
 .slot .del{flex:none;background:#7a2626;border:2px solid var(--ink);box-shadow:inset 0 2px 0 #a84040;padding:8px 10px;font-size:12px}
 /* dialog */
 #dialog{position:absolute;left:0;right:0;bottom:0;z-index:30;padding:12px 10px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000c 22%,#000f)}
 #dialog .box{display:flex;gap:12px;background:#241a12;border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--edge),inset 0 0 0 4px #0006,0 4px 0 #000;padding:14px;min-height:118px;position:relative}
-#dportrait{flex:none;width:76px;height:76px;border:3px solid var(--ink);box-shadow:0 0 0 2px var(--gold),0 0 0 4px var(--ink);background-repeat:no-repeat;image-rendering:pixelated;margin:2px}
+#dportrait{flex:none;width:76px;height:76px;border:3px solid var(--ink);box-shadow:0 0 0 2px var(--gold),0 0 0 4px var(--ink);background:no-repeat center bottom / contain;margin:2px}
 #dname{color:var(--gold);margin-bottom:4px;font-size:15px;font-family:G11B,G14,sans-serif}
 #dtext{font-size:15px;line-height:1.65;min-height:3.3em}
 #dialog.narr #dtext{color:#cdbf9f}
@@ -133,10 +131,12 @@ button{font-family:inherit;cursor:pointer;border:0;color:#efe6d6}
 #overlay p{margin:6px 0;line-height:1.65;font-size:14px;color:#dccfb3}
 #overlay .btns{display:flex;flex-direction:column;gap:8px;margin-top:16px}
 #overlay .big{margin:4px 0 8px;min-height:96px;display:flex;align-items:center;justify-content:center}
+.join-art{width:128px;height:128px;object-fit:contain}
 #overlay .left{text-align:left;font-size:13px;line-height:1.75}
 #splash{position:absolute;inset:0;z-index:35;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:fadein .4s}
 #splash .no{color:#bfa77c;letter-spacing:8px;font-size:15px}
 #splash .tt{color:var(--gold);font-size:36px;margin-top:10px;font-family:G11B,G14,sans-serif;text-shadow:-3px 0 #000,3px 0 #000,0 3px #000,0 -3px #000,0 6px 0 #5a2a10;text-align:center}
+.chapter-art{width:100%;height:auto;margin-bottom:26px;border-block:1px solid #6d5438}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 
 /* ===== 전투 연출 ===== */
@@ -164,6 +164,9 @@ button{font-family:inherit;cursor:pointer;border:0;color:#efe6d6}
 .sndbtn{position:absolute;top:10px;right:10px;z-index:6;background:rgba(13,8,6,.8);border:2px solid #8a6c42;font-size:12px;padding:6px 10px;min-height:30px}
 #camp{position:absolute;inset:0;z-index:25;background:#070b22;overflow:hidden}
 #ccv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;image-rendering:pixelated}
+#camp-art{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#camp.illustrated #camp-art{display:block}
+#camp.illustrated :is(#ccv,#cglow,#crow){display:none}
 #cglow{position:absolute;left:50%;width:320px;height:280px;margin-left:-160px;background:radial-gradient(ellipse,rgba(255,150,50,.34),transparent 65%);animation:flick .6s steps(3) infinite;pointer-events:none}
 @keyframes flick{50%{opacity:.7}}
 #crow{position:absolute;left:50%;display:flex;align-items:flex-end;transform-origin:50% 100%}

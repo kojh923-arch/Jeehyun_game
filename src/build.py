@@ -1,18 +1,31 @@
-import base64, re, sys
-r = lambda p: open(p, encoding='utf-8').read()
-b64 = lambda p: base64.b64encode(open(p,'rb').read()).decode()
-tpl = r('game_tpl.html')
-css = r('style.css').replace('__F14__', b64('/tmp/font/g14_ks.woff2')).replace('__F11__', b64('/tmp/font/g11b_ks.woff2'))
-art = '\n'.join(r(f) for f in ['art_engine.js','art_sprites.js','art_tiles.js','art_title.js','art_camp.js','snd.js'])
-out = tpl.replace('/*__CSS__*/', css).replace('<script>\n\'use strict\';', '<script>\n' + art + '\n</script>\n<script>\n\'use strict\';', 1)
-open('../index.html','w',encoding='utf-8').write(out)
-# glyph check
-try:
-    from fontTools.ttLib import TTFont
-    for fn in ['/tmp/font/g14_ks.woff2','/tmp/font/g11b_ks.woff2']:
-        cm = TTFont(fn).getBestCmap()
-        txt = set(re.sub(r'<[^>]+>','',tpl))
-        miss = sorted(c for c in txt if ord(c)>127 and ord(c) not in cm and not c.isspace())
-        print(fn.split('/')[-1], 'missing:', ''.join(miss))
-except Exception as e: print('glyph check skipped', e)
-print(len(out))
+import base64
+import json
+from pathlib import Path
+
+source = Path(__file__).resolve().parent
+assets = source / 'assets'
+
+
+def encoded(path):
+    return base64.b64encode(path.read_bytes()).decode('ascii')
+
+
+def image_url(name):
+    return 'data:image/webp;base64,' + encoded(assets / f'{name}.webp')
+
+
+template = (source / 'game_tpl.html').read_text(encoding='utf-8')
+css = (source / 'style.css').read_text(encoding='utf-8')
+for placeholder, name in [('__F14__', 'G14'), ('__F11__', 'G11B')]:
+    css = css.replace(placeholder, encoded(assets / f'{name}.woff2'))
+
+scripts = ['art_engine.js', 'art_sprites.js', 'art_tiles.js', 'art_camp.js', 'snd.js']
+engine = '\n'.join((source / name).read_text(encoding='utf-8') for name in scripts)
+html = template.replace('/*__CSS__*/', css)
+html = html.replace("<script>\n'use strict';", f"<script>\n{engine}\n</script>\n<script>\n'use strict';", 1)
+html = html.replace('__TITLE_ART__', encoded(assets / 'title.webp'))
+html = html.replace('__CAMP_ART__', encoded(assets / 'camp.webp'))
+html = html.replace('__CHAPTER_ART__', json.dumps([image_url(f'chapter-{i}') for i in range(1, 7)]))
+characters = ['jihyeon', 'youngbae', 'junha', 'minjun', 'seokhun', 'seongmyeon', 'jooho']
+html = html.replace('__CHARACTER_ART__', json.dumps({key: image_url(key) for key in characters}))
+(source.parent / 'index.html').write_text(html, encoding='utf-8')
