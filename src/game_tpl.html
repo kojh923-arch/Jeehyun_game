@@ -51,7 +51,7 @@
       <div id="dnext">▼</div>
     </div>
   </div>
-  <div id="camp" class="hidden"><canvas id="ccv" width="130" height="290"></canvas><img id="camp-art" src="data:image/webp;base64,__CAMP_ART__" alt=""><div id="cglow"></div><div id="crow"></div><div id="ctitle"></div></div>
+  <div id="camp" class="hidden"><img id="camp-art" src="data:image/webp;base64,__CAMP_ART__" alt=""><div id="cglow"></div><div id="crow"></div><div id="ctitle"></div></div>
   <div id="splash" class="hidden"></div>
   <div id="overlay" class="hidden"></div>
 </div>
@@ -317,23 +317,18 @@ function chapterFor(index, hero){
 }
 
 /* ========================= 도트 스프라이트 / 아이콘 ========================= */
-const SPR = {}, ICO = {};
 const THEME_OF = ['burn','field','meadow','castle','swamp','abyss'];
 const CHARACTER_ART = __CHARACTER_ART__;
 const CHAPTER_ART = __CHAPTER_ART__;
 const BATTLE_ART = __BATTLE_ART__;
-function mkIcon(rows, pal){
-  const cv = document.createElement('canvas'); cv.width = cv.height = 12; const g = cv.getContext('2d');
-  rows.forEach((r,y) => [...r].forEach((c,x) => { if(pal[c]){ g.fillStyle = pal[c]; g.fillRect(x,y,1,1); } }));
-  return cv.toDataURL();
+const RESULT_MARKS = {
+  flag: '<path d="M17 53V11m0 3c11-8 21 8 31 0v24c-10 8-20-8-31 0" /><path d="m31 21 2 4 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z" />',
+  skull: '<path d="M21 46v-6a16 16 0 1 1 22 0v6l-5 6H26z" /><circle cx="26" cy="32" r="3"/><circle cx="38" cy="32" r="3"/><path d="m30 41 2-4 2 4m-6 6v4m8-4v4" />',
+  disk: '<path d="M21 12h18l9 9v30H16V12h5z M39 13v10h8 M23 36l6 6 12-13" />'
+};
+function ico(name){
+  return `<span class="result-mark ${name}" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="30"/><g>${RESULT_MARKS[name]}</g></svg></span>`;
 }
-function initSprites(){
-  Object.assign(SPR, ART.buildSprites());
-  ICO.flag = mkIcon(['aaaaaaaa....','abbbbbbaa...','abbbbbbbbaa.','abddbbbbbba.','abddbbbbbaa.','abbbbbbbaa..','abbbbbbaa...','acaaaaa.....','ac..........','ac..........','ac..........','acca........'],{a:'#2a0c10',b:'#d63a30',c:'#8a6a3a',d:'#ffe38a'});
-  ICO.skull = mkIcon(['...aaaaaa...','..abbbbbba..','.abbbbbbbba.','.abbbbbbbba.','.aaabbbbaaa.','.aaabbbbaaa.','.abbbaabbba.','..abbbbbba..','...abababa..','...abababa..','....aaaaaa..','............'],{a:'#2a1f1a',b:'#efe6d0'});
-  ICO.disk = mkIcon(['aaaaaaaaaa..','abbcccbbbaa.','abbcccbbbbaa','abbcccbbbbba','abbbbbbbbbba','abdddddddbba','abdddddddbba','abdddddddbba','abdddddddbba','abdddddddbba','aaaaaaaaaaaa','............'],{a:'#101830',b:'#4a78d8',c:'#cfd8ea',d:'#ece8dc'});
-}
-function ico(n){ return `<span class="ico" style="background-image:url(${ICO[n] || SPR[n]})"></span>`; }
 
 /* ========================= 유틸 ========================= */
 const $ = s => document.querySelector(s);
@@ -463,8 +458,8 @@ function buildBoard(){
   b.insertBefore(effects.canvas, $('#units'));
   let frame = 0;
   clearInterval(G.fxTimer);
-  const tick = () => { if(!screen.classList.contains('hidden')) effects.draw(frame++); };
-  tick(); G.fxTimer = setInterval(tick, 125);
+  const tick = () => { if(!screen.classList.contains('hidden')) effects.draw(frame+=.264); };
+  tick(); G.fxTimer = setInterval(tick, 33);
   for(let y=0;y<ROWS;y++) for(let x=0;x<COLS;x++){
     const el = document.createElement('div');
     el.className = 'tile'; el.dataset.base = 'tile'; el.dataset.terrain = S.map[y][x];
@@ -514,16 +509,6 @@ function fx(u, cls, ms){ if(!u.el) return; u.el.classList.add(cls); setTimeout((
 /* ========================= 전투 연출 ========================= */
 const FXC = {fire:['#ff4a1a','#ff9a22','#ffe27a'], magic:['#b46aff','#e0b8ff','#ffffff'], gold:['#ffe38a','#ffd84a','#fff8d0'], heal:['#6df0a0','#b8ffd8','#ffffff'],
   hit:['#ffffff','#ffe9a8','#ffb04a'], dust:['#b8a888','#8a7a60','#d8c8a8'], arrow:['#ffffff','#d8c8a0','#ffe9a8']};
-let STAR_URL = null;
-function starURL(){
-  if(STAR_URL) return STAR_URL;
-  const c = document.createElement('canvas'); c.width = c.height = 15; const g = c.getContext('2d');
-  const P = (x,y,col) => { g.fillStyle = col; g.fillRect(x,y,1,1); };
-  for(let i=0;i<15;i++){ const k = Math.abs(7-i); if(k<7){ P(i,7,k<4?'#ffffff':'#ffd84a'); P(7,i,k<4?'#ffffff':'#ffd84a'); } }
-  for(let i=2;i<=12;i++){ if(Math.abs(7-i)>1){ P(i,i,'#ffb030'); P(i,14-i,'#ffb030'); } }
-  g.fillStyle = '#fff'; g.fillRect(6,6,3,3);
-  return STAR_URL = c.toDataURL();
-}
 function cpos(u){ return [u.x*T + T/2, u.y*T + T/2]; }
 function addFx(el, ms){ $('#pops').appendChild(el); setTimeout(() => el.remove(), ms); return el; }
 function burst(x, y, cols, n, dist, ms){
@@ -547,8 +532,8 @@ function glowAt(u, col, size){
   addFx(e, 520);
 }
 function starAt(u){
-  const [x,y] = cpos(u), e = document.createElement('img');
-  e.className = 'star'; e.src = starURL(); e.style.cssText = `left:${x}px;top:${y}px;width:${T*1.1}px;height:${T*1.1}px`;
+  const [x,y] = cpos(u), e = document.createElement('i');
+  e.className = 'star'; e.style.cssText = `left:${x}px;top:${y}px;width:${T*1.1}px;height:${T*1.1}px`;
   addFx(e, 460);
 }
 function shakeBoard(strong){
@@ -579,8 +564,9 @@ function impactFx(att, tgt, r, type){
   else if(type === 'arrow'){ burst(x,y,FXC.arrow,6,T*.4); }
   else if(type === 'magic'){ glowAt(tgt,'rgba(190,120,255,.95)'); burst(x,y,FXC.magic,14,T*.75); }
   else if(type === 'fire'){ glowAt(tgt,'rgba(255,130,30,.95)',T*1.9); burst(x,y,FXC.fire,18,T*.85,620); }
-  else if(type === 'gold'){ burst(x,y,FXC.gold,16,T*.85); starAt(tgt); }
+  else if(type === 'gold'){ burst(x,y,FXC.gold,16,T*.85); }
   if(r.crit){ starAt(tgt); shakeBoard(true); flashBoard(); }
+  else if(type === 'gold') starAt(tgt);
   else if(type === 'slash3' || type === 'fire') shakeBoard(false);
   else if(tgt.boss) shakeBoard(false);
 }
@@ -1056,8 +1042,10 @@ function overlay(html, buttons){
 }
 async function splash(index, title, hero){
   const s = $('#splash');
-  const art = hero === DEFAULT_HERO ? `<img class="chapter-art" src="${CHAPTER_ART[index]}" alt="">` : '';
-  s.innerHTML = `${art}<div class="no">제 ${index+1} 장</div><div class="tt">${title}</div>`;
+  const scene = hero === DEFAULT_HERO ? CHAPTER_ART[index] : BATTLE_ART[index];
+  s.innerHTML = `<div class="chapter-stage"><img class="chapter-art" src="${scene}" alt="">
+    <img class="chapter-hero" src="${CHARACTER_ART[hero]}" alt="${CHARS[hero].name}"></div>
+    <div class="chapter-caption"><div class="no">제 ${index+1} 장</div><div class="tt">${title}</div></div>`;
   s.classList.remove('hidden');
   await sleep(1700); s.classList.add('hidden');
 }
@@ -1214,7 +1202,7 @@ const CAMP = [
   ['seokhun','내일이면 알게 되겠지. 오늘은 푹 쉬시오.']]
 ];
 async function camp(ci){
-  if(!CAMP[ci] || !G.campSc) return;
+  if(!CAMP[ci]) return;
   const hero = S.hero, el = $('#camp'), party = routeParty(hero, ci+2);
   let lines = routeLines(CAMP[ci],hero);
   if(hero !== DEFAULT_HERO && CHAPTERS[ci].joins === hero && ci < 4){
@@ -1230,42 +1218,21 @@ async function camp(ci){
     lines[3][0] = hero;
   }
   $('#ctitle').textContent = `야영 · 제${ci+1}장 이후`;
-  el.classList.toggle('illustrated', ci === 4);
-  if(ci === 4){
-    el.classList.remove('hidden');
-    SND.bgm('camp');
-    await dialog(lines);
-    el.classList.add('hidden');
-    SND.bgm(null);
-    return;
-  }
-  const half = Math.ceil(party.length/2), mk = k => `<div class="spr bob" data-k="${k}" style="width:64px;height:64px;background-image:url(${SPR[k]});animation-delay:${-Math.random().toFixed(2)}s"></div>`;
-  $('#crow').innerHTML = party.slice(0,half).map(mk).join('') + '<canvas id="cfire" width="14" height="18"></canvas>' + party.slice(half).map(mk).join('');
-  el.classList.remove('hidden'); layoutCamp();
-  let bf = 0; const fc = $('#cfire'), fg = fc.getContext('2d'), fire = G.campFire;
-  const draw = () => { fg.clearRect(0,0,14,18); fg.drawImage(fire.canvas, bf*14, 0, 14, 18, 0, 0, 14, 18); bf = (bf+1)%4; };
-  fc.style.width = '42px'; fc.style.height = '54px'; draw(); const ft = setInterval(draw, 150);
-  G.onLine = who => { $('#crow').querySelectorAll('.spr').forEach(e => e.classList.toggle('talk', e.dataset.k === who)); };
+  const half = Math.ceil(party.length/2);
+  const mk = key => `<img class="camp-unit" data-k="${key}" src="${CHARACTER_ART[key]}" alt="${CHARS[key].name}">`;
+  const fire = '<div class="camp-fire" aria-hidden="true"><i></i><i></i><i></i><b></b><b></b><b></b></div>';
+  $('#crow').innerHTML = party.slice(0,half).map(mk).join('') + fire + party.slice(half).map(mk).join('');
+  el.classList.remove('hidden');
+  G.onLine = who => { $('#crow').querySelectorAll('.camp-unit').forEach(e => e.classList.toggle('talk', e.dataset.k === who)); };
   SND.bgm('camp');
   await dialog(lines);
-  G.onLine = null; clearInterval(ft); el.classList.add('hidden'); SND.bgm(null);
-}
-function layoutCamp(){
-  const el = $('#camp'); if(!G.campSc || el.classList.contains('hidden') || el.classList.contains('illustrated')) return;
-  const cw = el.clientWidth, ch = el.clientHeight, s = Math.max(cw/130, ch/290), offY = ch - 290*s, footY = offY + G.campSc.groundY*s + 26;
-  const row = $('#crow'); row.style.top = (footY - 64) + 'px';
-  const n = row.querySelectorAll('.spr').length, w = n*64 - (n)*16 + 54, fit = Math.min(1, (cw-8)/w);
-  row.style.transform = `translateX(-50%) scale(${fit})`;
-  const gl = $('#cglow'); gl.style.top = (footY - 190) + 'px';
+  G.onLine = null; el.classList.add('hidden'); SND.bgm(null);
 }
 function setSndLabels(){ const t = SND.isMuted() ? '소리 끔' : '소리 켬'; $('#b-snd').textContent = t; $('#h-snd').textContent = t; }
 
 /* ========================= 초기화 ========================= */
 function init(){
-  initSprites(); loadProgress();
-  G.campSc = ART.makeCampScene(130, 290);
-  $('#ccv').getContext('2d').drawImage(G.campSc.canvas, 0, 0);
-  G.campFire = ART.makeFire();
+  loadProgress();
   setSndLabels();
   const tg = () => { SND.toggle(); setSndLabels(); };
   $('#b-snd').onclick = tg; $('#h-snd').onclick = tg;
@@ -1288,7 +1255,7 @@ function init(){
     else if(r === 'r') startChapter(S.ci);
   };
   $('#board').addEventListener('click', onBoardTap);
-  window.addEventListener('resize', () => { layout(); layoutCamp(); });
+  window.addEventListener('resize', layout);
   document.addEventListener('visibilitychange', () => {
     if(document.hidden && S && !S.over && !S.busy && S.phase==='player' && S.mode==='idle' && !$('#screen-battle').classList.contains('hidden')) saveBattle(false);
   });

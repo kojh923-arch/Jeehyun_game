@@ -19,7 +19,7 @@ css = (source / 'style.css').read_text(encoding='utf-8')
 for placeholder, name in [('__F14__', 'G14'), ('__F11__', 'G11B')]:
     css = css.replace(placeholder, encoded(assets / f'{name}.woff2'))
 
-scripts = ['art_engine.js', 'art_sprites.js', 'art_battle.js', 'art_camp.js', 'snd.js']
+scripts = ['art_engine.js', 'art_battle.js', 'snd.js']
 engine = '\n'.join((source / name).read_text(encoding='utf-8') for name in scripts)
 html = template.replace('/*__CSS__*/', css)
 html = html.replace("<script>\n'use strict';", f"<script>\n{engine}\n</script>\n<script>\n'use strict';", 1)

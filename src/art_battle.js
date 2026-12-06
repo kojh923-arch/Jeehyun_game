@@ -37,7 +37,9 @@
         const y = wrap(mote.y + frame*mood.fall*mote.speed + Math.sin(frame*.10+mote.phase)*3,height);
         ctx.globalAlpha = .16 + (.5+.5*Math.sin(frame*.29+mote.phase))*.41;
         ctx.fillStyle = mood.color;
-        ctx.fillRect(Math.round(x),Math.round(y),mote.size,mote.size);
+        ctx.beginPath();
+        ctx.arc(x,y,mote.size*.75,0,Math.PI*2);
+        ctx.fill();
       }
       for(const {kind,x,y} of liquids){
         const phase = (frame+x*5+y*7) % 26;
@@ -46,9 +48,14 @@
         ctx.globalAlpha = .44*Math.sin(phase/26*Math.PI);
         ctx.fillStyle = kind === '~' ? '#b9e7df' : '#ead2ff';
         if(kind === '~'){
-          ctx.fillRect(px-5,py,5+Math.floor(phase*.34),1);
+          ctx.beginPath();
+          ctx.ellipse(px,py,3+phase*.27,1+phase*.05,0,0,Math.PI*2);
+          ctx.strokeStyle = ctx.fillStyle;
+          ctx.stroke();
         } else {
-          ctx.fillRect(px,py-Math.floor(phase*.25),phase > 13 ? 1 : 2,2);
+          ctx.beginPath();
+          ctx.arc(px,py-phase*.25,phase > 13 ? .7 : 1.1,0,Math.PI*2);
+          ctx.fill();
         }
       }
       ctx.globalAlpha = 1;

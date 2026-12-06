@@ -15,7 +15,6 @@ button{font-family:inherit;cursor:pointer;border:0;color:#efe6d6}
 .btn.gold:active{box-shadow:inset 0 3px 0 #f8d878,inset 0 -3px 0 #9a6a1a,0 1px 0 #000}
 .btn[disabled]{opacity:.4}
 .pxbox{background:var(--panel);border:3px solid var(--ink);box-shadow:inset 0 0 0 2px var(--edge),inset 0 0 0 4px #0006,0 4px 0 #000}
-.ico{display:inline-block;width:96px;height:96px;background-size:100% 100%;background-repeat:no-repeat;image-rendering:pixelated;vertical-align:middle}
 .spr{image-rendering:pixelated;background-size:100% 100%;background-repeat:no-repeat}
 
 /* title */
@@ -174,17 +173,17 @@ button{font-family:inherit;cursor:pointer;border:0;color:#efe6d6}
 /* ===== 소리 버튼 / 야영 ===== */
 .sndbtn{position:absolute;top:10px;right:10px;z-index:6;background:rgba(13,8,6,.8);border:2px solid #8a6c42;font-size:12px;padding:6px 10px;min-height:30px}
 #camp{position:absolute;inset:0;z-index:25;background:#070b22;overflow:hidden}
-#ccv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;image-rendering:pixelated}
-#camp-art{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-#camp.illustrated #camp-art{display:block}
-#camp.illustrated :is(#ccv,#cglow,#crow){display:none}
-#cglow{position:absolute;left:50%;width:320px;height:280px;margin-left:-160px;background:radial-gradient(ellipse,rgba(255,150,50,.34),transparent 65%);animation:flick .6s steps(3) infinite;pointer-events:none}
+#camp-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
+#cglow{position:absolute;left:50%;top:52%;width:230px;height:150px;transform:translate(-50%,-50%);background:radial-gradient(ellipse,rgba(255,155,55,.24),transparent 68%);animation:flick .6s steps(3) infinite;pointer-events:none}
 @keyframes flick{50%{opacity:.7}}
-#crow{position:absolute;left:50%;display:flex;align-items:flex-end;transform-origin:50% 100%}
-#crow .spr{flex:none;margin:0 -8px;filter:sepia(.3) saturate(1.2) brightness(.9);transition:transform .12s}
-#crow .spr.talk{transform:translateY(-5px);filter:sepia(.1) saturate(1.3) brightness(1.18)}
-#cfire{image-rendering:pixelated;flex:none;margin:0 6px 2px}
-#ctitle{position:absolute;top:112px;left:0;right:0;text-align:center;font-family:G11B,G14,sans-serif;font-size:18px;color:#ffe9c0;letter-spacing:3px;text-shadow:-2px 0 #000,2px 0 #000,0 -2px #000,0 2px #000;pointer-events:none}
+#crow{position:absolute;left:50%;top:56%;display:flex;align-items:flex-end;transform:translate(-50%,-100%)}
+.camp-unit{flex:none;width:min(13vw,68px);height:min(18vw,92px);object-fit:contain;object-position:center bottom;filter:sepia(.14) drop-shadow(0 3px 4px #080606);transition:transform .15s,filter .15s}
+.camp-unit.talk{transform:translateY(-5px);filter:brightness(1.16) drop-shadow(0 2px 6px #e5a156)}
+#ctitle{position:absolute;top:9%;left:0;right:0;text-align:center;font-family:G11B,G14,sans-serif;font-size:18px;color:#ffe9c0;letter-spacing:3px;text-shadow:0 2px 4px #0a0b1c;pointer-events:none}
+@media (orientation:landscape) and (max-height:500px){
+  #crow{top:53%}
+  .camp-unit{height:min(19dvh,72px)}
+}
 
 /* Keep the battle controls within the viewport while the board scales. */
 #info{height:104px;min-height:0;overflow-y:auto}
@@ -200,4 +199,45 @@ button{font-family:inherit;cursor:pointer;border:0;color:#efe6d6}
   #board-wrap{grid-row:2 / 4;align-items:center}
   #info{height:auto}
   #menu{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+.result-mark{display:grid;place-items:center;width:96px;height:96px;color:#f4ca72;animation:mark-enter .42s cubic-bezier(.18,.75,.25,1) both}
+.result-mark.skull{color:#eaa799}
+.result-mark.disk{color:#aad5c6}
+.result-mark svg{width:82px;height:82px;overflow:visible;filter:drop-shadow(0 0 10px currentColor)}
+.result-mark svg>circle{fill:#251914;stroke:currentColor;stroke-width:1;opacity:.78}
+.result-mark g{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;animation:mark-glow 1.7s ease-out both}
+@keyframes mark-enter{from{opacity:0;transform:translateY(10px) scale(.8)}}
+@keyframes mark-glow{from{opacity:.1}to{opacity:1}}
+.join-art{animation:mark-enter .46s ease-out both}
+
+.chapter-stage{position:relative;width:100%;height:min(58dvh,340px);overflow:hidden;isolation:isolate}
+.chapter-stage .chapter-art{display:block;width:100%;height:100%;margin:0;border:0;object-fit:cover;animation:chapter-pan 1.7s ease-out both}
+.chapter-stage::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#090608 0%,transparent 72%);pointer-events:none}
+.chapter-hero{position:absolute;z-index:1;right:8%;bottom:3%;width:31%;height:73%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 5px 14px #020102);animation:hero-enter .65s ease-out both}
+.chapter-caption{position:relative;text-align:center;margin-top:12px;animation:mark-enter .56s .12s ease-out both}
+@keyframes chapter-pan{from{transform:scale(1.12)}to{transform:scale(1.02)}}
+@keyframes hero-enter{from{transform:translateX(22px);opacity:0}}
+
+.camp-fire{position:relative;width:42px;height:54px;flex:none;margin:0 3px}
+.camp-fire::before{content:"";position:absolute;bottom:0;left:3px;width:36px;height:9px;border-radius:50%;background:linear-gradient(150deg,#342019,#a36b41 48%,#40241e 70%);box-shadow:0 2px 5px #180c06}
+.camp-fire i{position:absolute;bottom:5px;left:9px;width:24px;height:38px;border-radius:65% 35% 53% 47% / 76% 55% 45% 24%;transform-origin:center bottom;background:linear-gradient(0deg,#ffdb74,#f46e2a 64%,#c63c18);filter:drop-shadow(0 0 7px #ff792c);animation:flame-sway .8s ease-in-out infinite alternate}
+.camp-fire i:nth-child(2){left:7px;width:15px;height:27px;opacity:.8;animation-delay:-.6s}
+.camp-fire i:nth-child(3){left:15px;width:13px;height:25px;background:linear-gradient(#ffad48,#fff5bf);animation-delay:-.3s}
+.camp-fire b{position:absolute;bottom:30px;left:19px;width:3px;height:3px;border-radius:50%;background:#ffdc91;box-shadow:0 0 5px #ffab58;animation:ember-rise 1.3s ease-out infinite}
+.camp-fire b:nth-of-type(2){left:28px;animation-delay:-.45s}
+.camp-fire b:nth-of-type(3){left:11px;animation-delay:-.85s}
+@keyframes flame-sway{from{transform:rotate(-11deg) scaleY(.85)}to{transform:rotate(9deg) scaleY(1.08)}}
+@keyframes ember-rise{to{transform:translate(9px,-23px);opacity:0}}
+
+.pt{border-radius:50%;animation-timing-function:ease-out;box-shadow:0 0 5px #fff6}
+.slash{border-radius:70%;animation-timing-function:cubic-bezier(.15,.7,.35,1);box-shadow:0 0 8px #ffdcb2}
+.star{background:conic-gradient(from 45deg,#fff9d3,#ffd06b,#fff9d3,#ffad54,#fff9d3);clip-path:polygon(50% 0,59% 39%,100% 50%,59% 61%,50% 100%,41% 61%,0 50%,41% 39%);animation-timing-function:ease-out}
+.glow,.plus,.flash,#board.shk,#board.shk2,#cglow{animation-timing-function:ease-out}
+#board canvas{image-rendering:auto}
+@keyframes flashf{0%{opacity:.23}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .result-mark,.result-mark g,.join-art,.chapter-stage .chapter-art,.chapter-hero,.chapter-caption,.camp-fire i,#cglow{animation:none}
+  .camp-fire b,.flash,.pt,.star{display:none}
+  #board.shk,#board.shk2,.unit.hit .tok{animation:none}
 }
