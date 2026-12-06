@@ -404,10 +404,11 @@ function resumeBattle(b){
   if(!CHAPTERS[b.ci]){ startChapter(0); return; }
   const hero = slotHero(curSlot(false)), ch = chapterFor(b.ci, hero);
   showScreen('battle');
-  S = {ci:b.ci, hero, ch, map:ch.map.map(r => r.split('')), units:b.units, turn:b.turn, phase:'player', mode:'idle', sel:null, focus:null,
-       hl:new Map(), busy:false, over:false, nextId:b.nextId || 100, done:b.done || {}, preview:null, defectPending:null};
-  S.units.forEach(u => { u.el = null; });
-  buildBoard(); updateAll(); checkAutoEnd(); SND.bgm(b.ci === CHAPTERS.length-1 ? 'boss' : 'battle');
+  const units = b.units.map(u => ({...u, skill:u.skill ? {...u.skill} : null, el:null}));
+  S = {ci:b.ci, hero, ch, map:ch.map.map(r => r.split('')), units, turn:b.turn, phase:'player', mode:'idle', sel:null, focus:null,
+       hl:new Map(), busy:false, over:false, nextId:b.nextId || 100, done:{...b.done}, preview:null, defectPending:null};
+  buildBoard(); updateAll(); SND.bgm(b.ci === CHAPTERS.length-1 ? 'boss' : 'battle');
+  if(!checkEnd()) checkAutoEnd();
 }
 function fmtDate(t){ try{ return new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
 function showScreen(id){ for(const s of ['title','select','battle']) $('#screen-'+s).classList.toggle('hidden', s !== id); }
@@ -436,9 +437,13 @@ function makeEnemy(type, x, y, ci){
 
 /* ========================= 보드 렌더링 ========================= */
 function layout(){
-  const availW = Math.min(window.innerWidth, 480) - 6;
-  const availH = window.innerHeight - 44 - 100 - 64 - 14;
-  T = Math.max(30, Math.min(48, Math.floor(availW/COLS), Math.floor(availH/ROWS)));
+  const screen = $('#screen-battle');
+  if(screen.classList.contains('hidden')) return;
+  const wrap = $('#board-wrap');
+  const landscape = getComputedStyle(screen).display === 'grid';
+  const availW = wrap.clientWidth - 4;
+  const availH = landscape ? wrap.clientHeight - 18 : screen.clientHeight - 44 - 104 - 18 - (wrap.clientWidth <= 345 ? 139 : 88);
+  T = Math.max(1, Math.min(48, Math.floor(availW/COLS), Math.floor(availH/ROWS)));
   const b = $('#board');
   b.style.width = (T*COLS+4)+'px'; b.style.height = (T*ROWS+4)+'px'; b.style.setProperty('--t', T+'px');
   b.querySelectorAll('canvas').forEach(c => { c.style.width = (T*COLS)+'px'; c.style.height = (T*ROWS)+'px'; });
@@ -717,7 +722,7 @@ async function killAnim(u){
   if(u.el){ u.el.classList.add('dead'); } await sleep(420); if(u.el){ u.el.remove(); u.el = null; }
 }
 async function counter(att, tgt){
-  if(!tgt.alive || !att.alive || tgt.side===att.side || dist(att,tgt) > tgt.rng) return;
+  if(!tgt.alive || !att.alive || S.defectPending === tgt || tgt.side===att.side || dist(att,tgt) > tgt.rng) return;
   await sleep(120);
   const k = tgt.atk;
   await strike(tgt, att, k, k==='magic'?.9:1, {});
@@ -736,7 +741,7 @@ async function performAction(att, tgt, act){
   }
   else if(s.type==='double'){
     await strike(att,tgt,'phys',s.mult,{fx:'slash3'});
-    if(tgt.alive) await strike(att,tgt,'phys',s.mult,{fx:'slash3'});
+    if(tgt.alive && S.defectPending !== tgt) await strike(att,tgt,'phys',s.mult,{fx:'slash3'});
     await counter(att,tgt);
   }
   else if(s.type==='aoe'){
@@ -752,8 +757,12 @@ async function performAction(att, tgt, act){
   }
 }
 async function afterAction(){
-  if(checkEnd()) return;
-  if(S.defectPending){ const d = S.defectPending; S.defectPending = null; await doDefect(d); }
+  if(S.defectPending){
+    const d = S.defectPending;
+    S.defectPending = null;
+    await doDefect(d);
+  }
+  checkEnd();
 }
 function resetInput(){
   if(S.mode==='target') backToMenu();
@@ -764,7 +773,7 @@ function checkEnd(){
   if(S.over) return true;
   const hero = S.units.find(u => u.key===S.hero && u.side==='p');
   if(!hero || !hero.alive){ S.over = true; setTimeout(defeat, 350); return true; }
-  if(!S.units.some(u => u.alive && u.side==='e')){ S.over = true; setTimeout(victory, 350); return true; }
+  if(!S.units.some(u => u.alive && u.side==='e')){ S.over = true; saveProgress(S.ci+1, S.ci === CHAPTERS.length-1); setTimeout(victory, 350); return true; }
   return false;
 }
 
@@ -849,6 +858,14 @@ function setPending(tg){
     const e = expectDmg(u,tg,k,m);
     let avg = e.avg*hits; if(S.act==='skill'&&u.skill.type==='lucky') avg = Math.round(baseDmg(u,tg,k,m)*2);
     msg = `${tg.name}에게 예상 피해 약 <b>${avg}</b> (HP ${tg.hp}) · 회피 ${e.miss}%${extra}`;
+    if((S.act==='skill' && u.skill.type==='aoe') || dist(u,tg)>tg.rng){
+      msg += '<br>반격 없음';
+    } else {
+      const power = baseDmg(tg,u,tg.atk,tg.atk==='magic'?.9:1);
+      const low = Math.max(1, Math.round(power*.9));
+      const high = Math.max(1, Math.round(power*1.1*(tg.luk>0 ? 1.5 : 1)));
+      msg += `<br>반격 시 피해 <b>${low}~${high}</b> · 내 HP ${Math.max(0,u.hp-high)}~${Math.max(0,u.hp-low)} (명중 시)`;
+    }
   }
   S.preview = `<div class="pv">${msg}</div><div class="skl">같은 대상을 한 번 더 누르면 실행합니다.</div>`;
   updateAll();
@@ -892,6 +909,7 @@ async function startPlayerPhase(){
   await banner(`${S.turn}턴 · 아군의 턴`);
   const d = S.units.find(u => u.alive && u.defector && u.side==='e');
   if(d && S.ch.defect && S.turn >= S.ch.defect.turn) await doDefect(d);
+  if(checkEnd()) return;
   for(const r of (S.ch.reinforce||[])){
     if(r.turn === S.turn && !S.done[r.key]){ S.done[r.key] = true; await spawnAlly(r); }
   }
@@ -988,7 +1006,6 @@ async function victory(){
     const c = CHARS[ch.joins];
     await overlay(`<div class="big"><img class="join-art" src="${CHARACTER_ART[ch.joins]}" alt=""></div><h3>${c.name} 합류!</h3><p>${c.cls} · 스킬 『${c.skill.name}』</p><p style="font-size:12px;color:#b7a583">${c.skill.desc}</p>`, [{id:'ok',label:'환영한다',cls:'gold'}]);
   }
-  saveProgress(S.ci+1, last);
   if(!last) await camp(S.ci);
   if(last){ SND.bgm('title');
     await overlay(`<div class="big">${ico('flag')}</div><h3>영웅전 · 완</h3><p>나락의 끝에서 ${CHARS[S.hero].name}의 깃발이 다시 일어섰다.<br>여섯 사람의 이야기는 여기서 마무리돼요.</p><p style="color:#b7a583">플레이해 주셔서 고마워요!</p>`, [{id:'t',label:'타이틀로',cls:'gold'},{id:'s',label:'장 선택'}]).then(r => r==='s' ? openSelect() : openTitle());
@@ -1131,7 +1148,12 @@ function openSelect(){
     const b = e.target.closest('button'); if(!b) return;
     if(b.id === 'sel-back'){ openTitle(); return; }
     const i = +b.dataset.i; if(i > G.unlocked) return;
-    if(sl && sl.battle && sl.battle.ci !== i){
+    if(sl?.battle?.ci === i){
+      const r = await overlay(`<p>제${i+1}장 ${sl.battle.turn}턴의 저장 기록이 있어요.</p>`,
+        [{id:'resume',label:'이어서 하기',cls:'gold'},{id:'restart',label:'처음부터 다시 시작'},{id:'cancel',label:'취소'}]);
+      if(r === 'resume'){ resumeBattle(sl.battle); return; }
+      if(r !== 'restart') return;
+    } else if(sl?.battle){
       const r = await overlay(`<p>이 슬롯에 저장된 전투(제${sl.battle.ci+1}장 ${sl.battle.turn}턴)가 있어요.<br>다른 장을 시작하면 그 저장이 사라져요. 계속할까요?</p>`, [{id:'y',label:'계속',cls:'gold'},{id:'n',label:'취소'}]);
       if(r !== 'y') return;
     }

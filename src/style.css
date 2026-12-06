@@ -185,3 +185,19 @@ button{font-family:inherit;cursor:pointer;border:0;color:#efe6d6}
 #crow .spr.talk{transform:translateY(-5px);filter:sepia(.1) saturate(1.3) brightness(1.18)}
 #cfire{image-rendering:pixelated;flex:none;margin:0 6px 2px}
 #ctitle{position:absolute;top:112px;left:0;right:0;text-align:center;font-family:G11B,G14,sans-serif;font-size:18px;color:#ffe9c0;letter-spacing:3px;text-shadow:-2px 0 #000,2px 0 #000,0 -2px #000,0 2px #000;pointer-events:none}
+
+/* Keep the battle controls within the viewport while the board scales. */
+#info{height:104px;min-height:0;overflow-y:auto}
+#menu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#menu .btn{min-width:0}
+#menu .btn:only-child{grid-column:1 / -1}
+@media (max-width:345px){
+  #menu{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (orientation:landscape) and (max-height:500px){
+  #screen-battle{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:44px minmax(0,1fr) auto}
+  #hud{grid-column:1 / -1}
+  #board-wrap{grid-row:2 / 4;align-items:center}
+  #info{height:auto}
+  #menu{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
